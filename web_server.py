@@ -28,122 +28,63 @@ def index():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MCP Weather Server - Web Interface</title>
+    <title>MCP Weather Server - Web Interface | Cavin Otieno</title>
+    <meta name="description" content="A Model Context Protocol server for AI tool discovery and execution. Developed by Cavin Otieno.">
+    <meta name="author" content="Cavin Otieno">
+    <meta name="copyright" content="Copyright (c) 2024 Cavin Otieno">
+    <link rel="canonical" href="https://github.com/OumaCavin/mcp-weather-server">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; padding: 20px; color: #e0e0e0; }
         .container { max-width: 900px; margin: 0 auto; }
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 30px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-            margin-bottom: 20px;
-        }
-        h1 { color: #667eea; margin-bottom: 10px; font-size: 2em; }
-        h2 { color: #333; margin-bottom: 20px; font-size: 1.5em; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
-        .badge {
-            display: inline-block;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-right: 10px;
-            margin-bottom: 10px;
-        }
+        .card { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 30px; margin-bottom: 20px; }
+        h1 { color: #00d9ff; margin-bottom: 10px; font-size: 2em; text-shadow: 0 0 20px rgba(0,217,255,0.3); }
+        h2 { color: #fff; margin-bottom: 20px; font-size: 1.5em; border-bottom: 2px solid #00d9ff; padding-bottom: 10px; }
+        h3 { color: #00d9ff; margin: 20px 0 10px; font-size: 1.2em; }
+        .badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-right: 10px; margin-bottom: 10px; }
         .badge-python { background: #3776AB; color: white; }
         .badge-mcp { background: #4CAF50; color: white; }
         .badge-mit { background: #FF9800; color: white; }
-        pre {
-            background: #1e1e1e;
-            color: #d4d4d4;
-            padding: 20px;
-            border-radius: 8px;
-            overflow-x: auto;
-            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-            font-size: 14px;
-            line-height: 1.6;
-        }
+        .badge-version { background: #9c27b0; color: white; }
+        p { color: #b0b0b0; line-height: 1.6; margin-bottom: 15px; }
+        pre { background: #0d1117; color: #c9d1d9; padding: 20px; border-radius: 8px; overflow-x: auto; font-family: 'Fira Code', 'Monaco', 'Menlo', monospace; font-size: 14px; line-height: 1.6; border: 1px solid #30363d; }
         .form-group { margin-bottom: 20px; }
-        label { display: block; margin-bottom: 8px; color: #333; font-weight: 600; }
-        select, input, textarea {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
-        select:focus, input:focus, textarea:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+        label { display: block; margin-bottom: 8px; color: #fff; font-weight: 600; }
+        select, input, textarea { width: 100%; padding: 12px; border: 2px solid #30363d; border-radius: 8px; font-size: 16px; background: #0d1117; color: #c9d1d9; transition: border-color 0.3s; }
+        select:focus, input:focus, textarea:focus { outline: none; border-color: #00d9ff; }
         textarea { min-height: 120px; font-family: monospace; }
-        .btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            width: 100%;
-        }
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-        }
+        .btn { background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%); color: #0d1117; border: none; padding: 15px 30px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; width: 100%; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,217,255,0.4); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-        #response {
-            background: #f8f9fa;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 20px;
-            min-height: 150px;
-            font-family: monospace;
-            white-space: pre-wrap;
-        }
-        .tool-card {
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
-            border-left: 4px solid #667eea;
-        }
-        .tool-name { font-size: 18px; font-weight: 700; color: #667eea; margin-bottom: 5px; }
-        .tool-desc { color: #666; margin-bottom: 10px; }
+        #response { background: #0d1117; border: 2px solid #30363d; border-radius: 8px; padding: 20px; min-height: 150px; font-family: monospace; white-space: pre-wrap; color: #c9d1d9; }
+        .tool-card { background: rgba(0,217,255,0.1); border-radius: 12px; padding: 20px; margin-bottom: 15px; border-left: 4px solid #00d9ff; }
+        .tool-name { font-size: 18px; font-weight: 700; color: #00d9ff; margin-bottom: 5px; }
+        .tool-desc { color: #b0b0b0; margin-bottom: 10px; }
         .tool-params { font-family: monospace; font-size: 14px; color: #888; }
         .success { border-left-color: #4CAF50; }
         .error { border-left-color: #f44336; }
-        .loading {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #667eea;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        .loading { display: inline-block; width: 20px; height: 20px; border: 3px solid #30363d; border-top: 3px solid #00d9ff; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-        .feature {
-            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
-            padding: 20px;
-            border-radius: 12px;
-            text-align: center;
-        }
+        .feature { background: rgba(0,217,255,0.1); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid rgba(0,217,255,0.2); }
         .feature-icon { font-size: 2em; margin-bottom: 10px; }
-        .feature-title { font-weight: 600; color: #333; }
+        .feature-title { font-weight: 600; color: #fff; }
+        .api-section { background: rgba(0,217,255,0.05); border-radius: 8px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(0,217,255,0.1); }
+        .api-method { display: inline-block; padding: 5px 10px; border-radius: 5px; font-weight: 700; font-size: 12px; margin-right: 10px; }
+        .get { background: #4CAF50; color: white; }
+        .post { background: #2196F3; color: white; }
+        .api-endpoint { font-family: monospace; font-size: 14px; color: #c9d1d9; }
+        .attribution { text-align: center; padding: 30px; background: rgba(0,0,0,0.3); border-radius: 12px; margin-top: 20px; }
+        .attribution h3 { color: #00d9ff; margin-bottom: 15px; border: none; padding: 0; }
+        .attribution p { color: #888; font-size: 14px; }
+        .attribution a { color: #00d9ff; text-decoration: none; }
+        .attribution a:hover { text-decoration: underline; }
+        .author-card { display: inline-block; background: rgba(0,217,255,0.1); padding: 20px 30px; border-radius: 12px; text-align: center; border: 1px solid rgba(0,217,255,0.2); }
+        .author-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #00d9ff, #0099cc); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #0d1117; margin: 0 auto 15px; }
+        .author-name { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+        .author-username { color: #00d9ff; font-size: 14px; }
+        .author-email { color: #888; font-size: 12px; margin-top: 5px; }
+        .license-badge { background: rgba(255,152,0,0.2); color: #FF9800; padding: 5px 15px; border-radius: 20px; font-size: 12px; display: inline-block; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -154,11 +95,30 @@ def index():
                 <span class="badge badge-python">Python 3.8+</span>
                 <span class="badge badge-mcp">MCP 1.0</span>
                 <span class="badge badge-mit">MIT License</span>
+                <span class="badge badge-version">v1.0.0</span>
             </div>
-            <p style="color: #666; line-height: 1.6;">
-                A Model Context Protocol server that enables AI models to discover and execute external tools.
-                This web interface allows you to test all available tools.
-            </p>
+            <p>A Model Context Protocol server enabling AI models to discover and execute external tools through a web interface. This demo shows simulated responses representing the MCP server functionality.</p>
+            <p><strong>Developer:</strong> <a href="https://github.com/OumaCavin" target="_blank" style="color: #00d9ff;">Cavin Otieno</a></p>
+        </div>
+
+        <div class="card">
+            <h2>API Endpoints</h2>
+            <div class="api-section">
+                <span class="api-method get">GET</span>
+                <span class="api-endpoint">/ - Web Interface</span>
+            </div>
+            <div class="api-section">
+                <span class="api-method get">GET</span>
+                <span class="api-endpoint">/api/discover - List all available tools</span>
+            </div>
+            <div class="api-section">
+                <span class="api-method post">POST</span>
+                <span class="api-endpoint">/api/execute - Execute a tool with arguments</span>
+            </div>
+            <div class="api-section">
+                <span class="api-method get">GET</span>
+                <span class="api-endpoint">/api/health - Server health check</span>
+            </div>
         </div>
 
         <div class="card">
@@ -169,7 +129,7 @@ def index():
         </div>
 
         <div class="card">
-            <h2>Execute Tool</h2>
+            <h2>Try It Out</h2>
             <form id="tool-form">
                 <div class="form-group">
                     <label for="tool-select">Select Tool</label>
@@ -223,34 +183,65 @@ def index():
         </div>
 
         <div class="card">
-            <h2>Response</h2>
-            <div id="response">Select a tool and click Execute to see the result here...</div>
+            <h2>Response Preview</h2>
+            <div id="response">Select a tool to see a demo response...</div>
         </div>
 
         <div class="card">
             <h2>Features</h2>
             <div class="features">
-                <div class="feature">
-                    <div class="feature-icon">&#128300;</div>
-                    <div class="feature-title">Tool Discovery</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">&#9889;</div>
-                    <div class="feature-title">Fast Execution</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">&#128274;</div>
-                    <div class="feature-title">Secure</div>
-                </div>
-                <div class="feature">
-                    <div class="feature-icon">&#128187;</div>
-                    <div class="feature-title">No Dependencies</div>
-                </div>
+                <div class="feature"><div class="feature-icon">&#128300;</div><div class="feature-title">Tool Discovery</div></div>
+                <div class="feature"><div class="feature-icon">&#9889;</div><div class="feature-title">Fast Execution</div></div>
+                <div class="feature"><div class="feature-icon">&#128274;</div><div class="feature-title">Secure</div></div>
+                <div class="feature"><div class="feature-icon">&#128187;</div><div class="feature-title">No Dependencies</div></div>
             </div>
+        </div>
+
+        <div class="card">
+            <h2>Run Locally</h2>
+            <p>To use the full MCP server functionality, run locally with Flask:</p>
+            <pre># Clone the repository
+git clone https://github.com/OumaCavin/mcp-weather-server.git
+cd mcp-weather-server
+
+# Create virtual environment
+python3 -m venv .venv
+source .venv/bin/activate  # Linux/macOS
+# .venv\Scripts\activate   # Windows
+
+# Install dependencies
+pip install flask
+
+# Run the web server
+python web_server.py
+
+# Open http://localhost:5000</pre>
+        </div>
+
+        <div class="attribution">
+            <h3>Developer Attribution</h3>
+            <div class="author-card">
+                <div class="author-avatar">CO</div>
+                <div class="author-name">Cavin Otieno</div>
+                <div class="author-username">@OumaCavin</div>
+                <div class="author-email">cavin.otieno012@gmail.com</div>
+                <div class="license-badge">MIT License</div>
+            </div>
+            <p style="margin-top: 20px;">
+                <a href="https://github.com/OumaCavin/mcp-weather-server" target="_blank">View on GitHub</a> |
+                <a href="https://github.com/OumaCavin" target="_blank">GitHub Profile</a>
+            </p>
+            <p style="margin-top: 15px; font-size: 12px;">
+                &copy; <span id="copyright-year"></span> Cavin Otieno. All rights reserved.<br>
+                This project is licensed under the MIT License.
+            </p>
         </div>
     </div>
 
     <script>
+        // Set dynamic copyright year
+        document.getElementById('copyright-year').textContent = new Date().getFullYear();
+
         // Load tools on page load
         fetch('/api/discover')
             .then(r => r.json())
@@ -287,6 +278,16 @@ def index():
             const btn = document.getElementById('submit-btn');
             const responseEl = document.getElementById('response');
 
+            if (!tool) {
+                responseEl.innerHTML = JSON.stringify({
+                    mcpVersion: '1.0',
+                    type: 'execution',
+                    data: { success: false, data: null, error: 'Please select a tool first' }
+                }, null, 2);
+                responseEl.className = 'error';
+                return;
+            }
+
             btn.disabled = true;
             btn.innerHTML = '<span class="loading"></span> Executing...';
 
@@ -294,16 +295,16 @@ def index():
 
             if (tool === 'get_weather') {
                 arguments = {
-                    location: document.getElementById('weather-location').value || 'Unknown',
+                    location: document.getElementById('weather-location').value || 'Tokyo',
                     units: document.getElementById('weather-units').value
                 };
             } else if (tool === 'calculate') {
                 arguments = {
-                    expression: document.getElementById('calc-expression').value
+                    expression: document.getElementById('calc-expression').value || '25 * 4 + 10'
                 };
             } else if (tool === 'process_text') {
                 arguments = {
-                    text: document.getElementById('text-content').value,
+                    text: document.getElementById('text-content').value || 'Hello World',
                     operation: document.getElementById('text-operation').value
                 };
             }
@@ -319,7 +320,11 @@ def index():
                 responseEl.className = data.data.success ? 'success' : 'error';
             })
             .catch(err => {
-                responseEl.innerHTML = 'Error: ' + err.message;
+                responseEl.innerHTML = JSON.stringify({
+                    mcpVersion: '1.0',
+                    type: 'execution',
+                    data: { success: false, data: null, error: 'Error: ' + err.message }
+                }, null, 2);
                 responseEl.className = 'error';
             })
             .finally(() => {
