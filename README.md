@@ -222,7 +222,7 @@ flowchart LR
     subgraph Shared["Shared Assets"]
         Template["ui_template.py<br/>single UI source"]
         Build["build_site.py<br/>static renderer"]
-        Tests["test_client.py<br/>31 checks"]
+        Tests["test_client.py<br/>41 checks"]
     end
 
     Before --> Routes
@@ -338,7 +338,7 @@ flowchart LR
     Push --> Hygiene["CI - hygiene job"]
     Verify --> Compile["Byte-compile modules"]
     Compile --> Sync["Verify dist matches the shared template"]
-    Sync --> Tests["Run the 31 test suite checks"]
+    Sync --> Tests["Run the 41 test suite checks"]
     Hygiene --> Lang["Reject non English content"]
     Lang --> Secret["Reject embedded access tokens"]
     Secret --> Conv["Enforce conventional commit messages"]
@@ -625,7 +625,43 @@ curl -s http://localhost:5000/api/health
 
 ### Use it as an MCP client
 
-The server also speaks JSON-RPC 2.0 over stdio, which is how MCP clients connect:
+The server speaks the **standard Model Context Protocol wire format** - JSON-RPC 2.0 with the `initialize`, `tools/list` and `tools/call` methods - over stdio, one message per line:
+
+```bash
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"calculate","arguments":{"expression":"6*7"}}}' \
+  | python mcp_server.py
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [{ "type": "text", "text": "{\"result\": 42}" }],
+    "isError": false,
+    "structuredContent": { "expression": "6*7", "result": 42 }
+  }
+}
+```
+
+Register it with any MCP client, for example:
+
+```json
+{
+  "mcpServers": {
+    "mcp-weather-server": {
+      "command": "python",
+      "args": ["/absolute/path/to/mcp-weather-server/mcp_server.py"]
+    }
+  }
+}
+```
+
+The original action based envelope stays supported for backwards compatibility:
 
 ```bash
 echo '{"action": "discover"}' | python mcp_server.py
@@ -638,6 +674,20 @@ echo '{"action": "discover"}' | python mcp_server.py
   "data": { "tools": [ "..." ] }
 }
 ```
+
+### Supported MCP methods
+
+| Method | Result |
+| --- | --- |
+| `initialize` | Negotiated protocol version, tool capability and server info |
+| `notifications/initialized` | Acknowledged without a response, as the specification requires |
+| `ping` | Empty result |
+| `tools/list` | Every tool with its JSON schema |
+| `tools/call` | Tool output as `content`, `isError` and `structuredContent` |
+| `resources/list` | Empty list - this server exposes no resources |
+| `prompts/list` | Empty list - this server exposes no prompts |
+
+Unknown methods return the JSON-RPC `-32601` error code, and invalid parameters return `-32602`. The same payloads also work over HTTP: `POST /api/execute` with a body that contains a `method` field is handled as a standard MCP request.
 
 ---
 
@@ -653,7 +703,7 @@ python -m unittest test_client   # same suite through the standard runner
 Expected tail of a successful run:
 
 ```
-Ran 31 tests in 0.62s
+Ran 41 tests in 0.85s
 
 OK
 ```

@@ -3,7 +3,7 @@ flowchart LR
     Push --> Hygiene["CI - hygiene job"]
     Verify --> Compile["Byte-compile modules"]
     Compile --> Sync["Verify dist matches the shared template"]
-    Sync --> Tests["Run the 31 test suite checks"]
+    Sync --> Tests["Run the 41 test suite checks"]
     Hygiene --> Lang["Reject non English content"]
     Lang --> Secret["Reject embedded access tokens"]
     Secret --> Conv["Enforce conventional commit messages"]
