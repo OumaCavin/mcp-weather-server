@@ -303,7 +303,7 @@ flowchart TB
     GitHub["GitHub<br/>OumaCavin/mcp-weather-server<br/>branch main"]
 
     subgraph Actions["GitHub Actions"]
-        CI["CI workflow<br/>tests on Python 3.9, 3.11, 3.12<br/>hygiene gates"]
+        CI["CI workflow<br/>tests on Python 3.9, 3.11, 3.12, 3.13<br/>hygiene gates"]
         CD["Deploy workflow<br/>Vercel CLI build and deploy"]
     end
 
@@ -728,7 +728,7 @@ Two GitHub Actions workflows run on every push and pull request to `main`.
 
 | Job | What it does |
 | --- | --- |
-| `verify` | Runs on Python 3.9, 3.11 and 3.12: byte-compiles every module, checks the generated site matches the shared template and runs the full test suite |
+| `verify` | Runs on Python 3.9, 3.11, 3.12 and 3.13: byte-compiles every module, checks the generated site matches the shared template and runs the full test suite |
 | `hygiene` | Rejects Chinese characters, rejects embedded access tokens, enforces conventional commit messages and enforces the `OumaCavin <cavin.otieno012@gmail.com>` commit identity |
 
 **`deploy.yml` - Vercel deployment**

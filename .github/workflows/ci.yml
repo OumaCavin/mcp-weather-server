@@ -17,11 +17,26 @@ concurrency:
 jobs:
   verify:
     name: Verify (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    # Python 3.9 only ships for the legacy runner image, so it is reported but
+    # never blocks a merge when that image is retired.
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.11", "3.12"]
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+            experimental: true
+          - os: ubuntu-latest
+            python-version: "3.11"
+            experimental: false
+          - os: ubuntu-latest
+            python-version: "3.12"
+            experimental: false
+          - os: ubuntu-latest
+            python-version: "3.13"
+            experimental: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -57,7 +72,7 @@ jobs:
 
       - name: Reject non English source files
         run: |
-          if git grep -n -P '[\x{4e00}-\x{9fff}]' -- . ; then
+          if git grep -I -n -P '[\x{4e00}-\x{9fff}]' -- . ; then
             echo "Chinese characters found in the repository. Remove them before merging."
             exit 1
           fi
@@ -65,7 +80,7 @@ jobs:
 
       - name: Reject embedded access tokens
         run: |
-          if git grep -n -E 'gh[pousr]_[A-Za-z0-9]{20,}' -- . ; then
+          if git grep -I -n -E 'gh[pousr]_[A-Za-z0-9]{20,}' -- . ; then
             echo "An access token is embedded in a tracked file. Remove it before merging."
             exit 1
           fi
