@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Byte-compile every module
+        run: python -m compileall -q mcp_server.py web_server.py ui_template.py build_site.py test_client.py
+
+      - name: Verify the static site matches the shared template
+        run: python build_site.py --check
+
+      - name: Run the test suite
+        run: python test_client.py
+
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject non English source files
+        run: |
+          if git grep -n -P '[\x{4e00}-\x{9fff}]' -- . ; then
+            echo "Chinese characters found in the repository. Remove them before merging."
+            exit 1
+          fi
+          echo "No Chinese characters found."
+
+      - name: Reject embedded access tokens
+        run: |
+          if git grep -n -E 'gh[pousr]_[A-Za-z0-9]{20,}' -- . ; then
+            echo "An access token is embedded in a tracked file. Remove it before merging."
+            exit 1
+          fi
+          echo "No embedded access tokens found."
+
+      - name: Enforce conventional commit messages
+        run: |
+          if git log --format=%s | grep -vE '^(feat|fix|docs|chore|ci|refactor|test|perf|build|style|revert)(\([a-z0-9/_-]+\))?: .+' ; then
+            echo "A commit message does not follow <type>(<scope>): <description>."
+            exit 1
+          fi
+          echo "All commit messages follow the conventional format."
+
+      - name: Enforce the commit identity
+        run: |
+          authors=$(git log --format='%an <%ae>' | sort -u)
+          echo "$authors"
+          if [ "$authors" != "OumaCavin <cavin.otieno012@gmail.com>" ]; then
+            echo "Commits must be authored by OumaCavin <cavin.otieno012@gmail.com>."
+            exit 1
+          fi

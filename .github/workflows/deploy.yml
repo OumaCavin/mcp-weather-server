@@ -1,0 +1,98 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  vercel:
+    name: Vercel deployment
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install the Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Explain the skipped deployment
+        if: env.VERCEL_TOKEN == ''
+        run: |
+          echo "### Vercel deployment skipped" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "The repository has no Vercel credentials configured, so the deployment step was skipped." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Add these repository secrets to enable automatic deployments:" >> "$GITHUB_STEP_SUMMARY"
+          echo "- VERCEL_TOKEN" >> "$GITHUB_STEP_SUMMARY"
+          echo "- VERCEL_ORG_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- VERCEL_PROJECT_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Until then the production deployment is served by the Vercel Git integration." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pull the Vercel project settings
+        if: env.VERCEL_TOKEN != ''
+        run: >
+          vercel pull --yes
+          --environment=${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+          --token=${{ env.VERCEL_TOKEN }}
+
+      - name: Build the deployment artifacts
+        if: env.VERCEL_TOKEN != ''
+        run: vercel build --token=${{ env.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel
+        id: deploy
+        if: env.VERCEL_TOKEN != ''
+        env:
+          DEPLOY_TARGET: ${{ github.event_name == 'pull_request' && '' || '--prod' }}
+        run: |
+          url=$(vercel deploy --prebuilt ${{ env.DEPLOY_TARGET }} --token=${{ env.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url"
+
+      - name: Verify the deployed API responds
+        if: steps.deploy.outputs.url != ''
+        run: |
+          url="${{ steps.deploy.outputs.url }}"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "${url%/}/api/health" | tee /tmp/health.json | grep -q '"status":"healthy"'; then
+              echo "Deployment is healthy: ${url%/}"
+              exit 0
+            fi
+            echo "Attempt ${attempt}: deployment not ready yet, retrying in 6 seconds"
+            sleep 6
+          done
+          echo "The deployment did not become healthy in time."
+          exit 1
+
+      - name: Publish the deployment summary
+        if: always()
+        run: |
+          echo "## Deployment summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Property | Value |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Event | ${{ github.event_name }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Branch | ${{ github.ref_name }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | ${{ github.sha }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| URL | ${{ steps.deploy.outputs.url || 'skipped (no Vercel credentials)' }} |" >> "$GITHUB_STEP_SUMMARY"
