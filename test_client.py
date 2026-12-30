@@ -29,7 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from build_site import DEFAULT_API_BASE, render  # noqa: E402
-from mcp_server import MCPServer, handle_request  # noqa: E402
+from mcp_server import MCPServer, handle_mcp_request, handle_request  # noqa: E402
 from ui_template import API_BASE_PLACEHOLDER, UI_HTML  # noqa: E402
 from web_server import app  # noqa: E402
 
@@ -124,6 +124,77 @@ class TestMCPCore(unittest.TestCase):
         self.assertEqual(response["type"], "error")
 
 
+class TestMCPWireProtocol(unittest.TestCase):
+    """The standard Model Context Protocol JSON-RPC surface."""
+
+    def setUp(self):
+        self.server = MCPServer()
+
+    def test_initialize_reports_capabilities(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "2025-11-25"}},
+            self.server,
+        )
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 1)
+        self.assertEqual(response["result"]["protocolVersion"], "2025-11-25")
+        self.assertIn("tools", response["result"]["capabilities"])
+        self.assertEqual(response["result"]["serverInfo"]["name"], "mcp-weather-server")
+
+    def test_initialize_negotiates_an_unsupported_version(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "1999-01-01"}},
+            self.server,
+        )
+        self.assertEqual(response["result"]["protocolVersion"], "2025-11-25")
+
+    def test_tools_list_uses_the_specification_shape(self):
+        response = handle_mcp_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, self.server)
+        tools = response["result"]["tools"]
+        self.assertEqual({tool["name"] for tool in tools},
+                         {"get_weather", "calculate", "process_text"})
+        for tool in tools:
+            self.assertEqual(set(tool.keys()), {"name", "description", "inputSchema"})
+
+    def test_tools_call_returns_content_and_structured_data(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+             "params": {"name": "calculate", "arguments": {"expression": "6 * 7"}}},
+            self.server,
+        )
+        result = response["result"]
+        self.assertFalse(result["isError"])
+        self.assertEqual(result["content"][0]["type"], "text")
+        self.assertEqual(result["structuredContent"]["result"], 42)
+
+    def test_tools_call_reports_a_tool_failure(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+             "params": {"name": "calculate", "arguments": {"expression": "1 / 0"}}},
+            self.server,
+        )
+        self.assertTrue(response["result"]["isError"])
+
+    def test_unknown_method_returns_method_not_found(self):
+        response = handle_mcp_request({"jsonrpc": "2.0", "id": 5, "method": "teleport"}, self.server)
+        self.assertEqual(response["error"]["code"], -32601)
+
+    def test_invalid_params_are_rejected(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"arguments": {}}},
+            self.server,
+        )
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_a_notification_produces_no_response(self):
+        response = handle_mcp_request(
+            {"jsonrpc": "2.0", "method": "notifications/initialized"}, self.server
+        )
+        self.assertIsNone(response)
+
+
 class TestJSONRPCTransport(unittest.TestCase):
     """The stdio transport used by MCP clients."""
 
@@ -158,6 +229,33 @@ class TestJSONRPCTransport(unittest.TestCase):
     def test_empty_input_returns_error_envelope(self):
         response = self.run_server("")
         self.assertEqual(response["type"], "error")
+
+    def test_streaming_serves_several_requests_in_order(self):
+        payload = "\n".join([
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                        "params": {"name": "calculate", "arguments": {"expression": "6 * 7"}}}),
+        ]) + "\n"
+        process = subprocess.run(
+            [sys.executable, "mcp_server.py"],
+            cwd=ROOT, input=payload, capture_output=True, text=True, timeout=60
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+        decoded = []
+        decoder = json.JSONDecoder()
+        text = process.stdout
+        index = 0
+        while index < len(text):
+            while index < len(text) and text[index].isspace():
+                index += 1
+            if index >= len(text):
+                break
+            obj, index = decoder.raw_decode(text, index)
+            decoded.append(obj)
+        self.assertEqual([m.get("id") for m in decoded], [1, 2, 3])
+        self.assertEqual(decoded[-1]["result"]["structuredContent"]["result"], 42)
 
 
 class TestHTTPAPI(unittest.TestCase):
@@ -225,6 +323,13 @@ class TestHTTPAPI(unittest.TestCase):
         spec = self.client.get("/api/openapi.json")
         self.assertEqual(spec.status_code, 200)
         self.assertIn("/api/execute", spec.get_json()["paths"])
+
+    def test_standard_mcp_requests_work_over_http(self):
+        response = self.client.post("/api/execute", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["jsonrpc"], "2.0")
+        self.assertEqual(len(payload["result"]["tools"]), 3)
 
     def test_cors_and_correlation_headers(self):
         response = self.client.get("/api/health")
