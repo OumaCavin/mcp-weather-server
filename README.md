@@ -1,261 +1,490 @@
-# MCP Weather Server
+<div align="center">
 
 ![MCP Architecture Banner](https://cdn.dida.do/blog/mcp-architecture-(2).png)
 
-[![Vercel Production Deployment](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/vercel.yml/badge.svg)](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/vercel.yml)
+# MCP Weather Server
+
+**A production-grade Model Context Protocol server for AI tool discovery and execution.**
+
+[![CI](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/ci.yml/badge.svg)](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/ci.yml)
+[![Deploy](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/deploy.yml/badge.svg)](https://github.com/OumaCavin/mcp-weather-server/actions/workflows/deploy.yml)
+
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Protocol](https://img.shields.io/badge/Protocol-MCP%201.0-7c5cff?style=for-the-badge&logo=modelcontextprotocol&logoColor=white)](https://modelcontextprotocol.io/)
+[![Standard](https://img.shields.io/badge/Standard-JSON--RPC%202.0-orange?style=for-the-badge)](https://www.jsonrpc.org/specification)
+[![Vercel](https://img.shields.io/badge/Vercel-Serverless-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
+[![License](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/OumaCavin/mcp-weather-server?style=for-the-badge&logo=github&logoColor=white)](https://github.com/OumaCavin/mcp-weather-server/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/OumaCavin/mcp-weather-server?style=for-the-badge&logo=github&logoColor=white)](https://github.com/OumaCavin/mcp-weather-server/network/members)
+[![Last Commit](https://img.shields.io/github/last-commit/OumaCavin/mcp-weather-server?style=for-the-badge&logo=github&logoColor=white)](https://github.com/OumaCavin/mcp-weather-server/commits/main)
+[![Code Style](https://img.shields.io/badge/code%20style-conventional-7c5cff?style=for-the-badge)](https://www.conventionalcommits.org/)
+[![OpenAPI](https://img.shields.io/badge/API-OpenAPI%203.0-34d399?style=for-the-badge&logo=openapi&logoColor=white)](https://mcp-weather-server.vercel.app/api/openapi.json)
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-37e2ff?style=for-the-badge&logo=vercel&logoColor=black)](https://mcp-weather-server.vercel.app/)
+[![Edge Demo](https://img.shields.io/badge/Edge%20Demo-CDN-7c5cff?style=for-the-badge)](https://jmoubsijpq20c.space.mcode.io/)
+[![Health](https://img.shields.io/badge/health-live-34d399?style=for-the-badge)](https://mcp-weather-server.vercel.app/api/health)
+
+</div>
 
 ---
 
-## Technology Stack
+## Live deployments
 
-![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
-![Protocol](https://img.shields.io/badge/Protocol-MCP%201.0-blue?style=for-the-badge)
-![Standard](https://img.shields.io/badge/Standard-JSON%20RPC-orange?style=for-the-badge)
-![Vercel](https://img.shields.io/badge/Vercel-Ready-black?style=for-the-badge&logo=vercel&logoColor=white)
-
----
-
-**Author:** Cavin Otieno
+| Surface | URL | What it is |
+| --- | --- | --- |
+| **Production** | [mcp-weather-server.vercel.app](https://mcp-weather-server.vercel.app/) | Serverless Python function with the REST API and the full web console |
+| **Edge / CDN** | [jmoubsijpq20c.space.mcode.io](https://jmoubsijpq20c.space.mcode.io/) | Static build of the same console, served from a global CDN against the production API |
+| **Local** | `http://localhost:5000` | The identical stack running on your own machine |
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/OumaCavin/mcp-weather-server&project-name=mcp-weather-server&repo-name=mcp-weather-server)
 
 ---
 
-## Table of Contents
+## Screenshots
 
+The images below were captured from the live production deployment with a headless browser, so they show the real interface talking to the real API.
+
+### Console
+
+![MCP Weather Server console](docs/screenshots/vercel-01-hero.png)
+
+### Tool catalogue loaded from the live API
+
+![Tool catalogue](docs/screenshots/vercel-02-tool-catalogue.png)
+
+### A real tool execution with the response inspector
+
+![Tool execution](docs/screenshots/vercel-03-execution.png)
+
+### Raw request console
+
+![Raw request console](docs/screenshots/vercel-04-raw-console.png)
+
+### Light theme and the responsive layout
+
+| Light theme | Mobile |
+| --- | --- |
+| ![Light theme](docs/screenshots/vercel-06-light-theme.png) | ![Mobile layout](docs/screenshots/vercel-07-mobile.png) |
+
+### Edge deployment (same interface, CDN hosted)
+
+![Edge deployment](docs/screenshots/edge-01-hero.png)
+
+The complete capture set, including the full page views, lives in [`docs/screenshots/`](docs/screenshots).
+
+---
+
+## Table of contents
+
+- [Live deployments](#live-deployments)
+- [Screenshots](#screenshots)
 - [Overview](#overview)
 - [Features](#features)
-- [Prerequisites](#prerequisites)
-- [Clone and Setup](#clone-and-setup)
-- [Quick Start](#quick-start)
-- [API Reference](#api-reference)
+- [Architecture](#architecture)
+- [Tools](#tools)
+- [API reference](#api-reference)
+- [Getting started](#getting-started)
 - [Testing](#testing)
-- [Project Structure](#project-structure)
-- [Extending the Server](#extending-the-server)
-- [Security Considerations](#security-considerations)
+- [Project structure](#project-structure)
+- [CI/CD](#cicd)
 - [Deployment](#deployment)
+- [Security](#security)
 - [Contributing](#contributing)
 - [License](#license)
+- [Acknowledgements](#acknowledgements)
 
 ---
 
 ## Overview
 
-A Model Context Protocol (MCP) server implementation that enables AI models and agents to discover and execute external tools in a secure and predictable way.
+A **Model Context Protocol (MCP)** server that lets AI models and agents discover and execute external tools over a standard, predictable protocol. This project implements the **server** side of MCP and fronts it with a clean REST gateway so the same tools can be driven from a browser, from an MCP client over stdio, or from any HTTP caller.
+
+Three tools ship in the box:
+
+| Tool | Type | Purpose |
+| --- | --- | --- |
+| `get_weather` | weather | Current conditions for any location, live from OpenWeatherMap or simulated in demo mode |
+| `calculate` | calculator | Arithmetic evaluation restricted to a strict character allow-list |
+| `process_text` | text processor | Uppercase, lowercase, reverse and length transformations |
 
 ### What is MCP?
 
-The Model Context Protocol is a standardized specification that allows AI models and agents to interact with external tools and services. This project implements the **server-side** of this interaction, allowing AI systems to:
+MCP is a standardized specification for connecting AI applications to external tools and services. The protocol is built on JSON-RPC 2.0 and separates *discovery* from *execution*:
 
-1. **Discover Tools** - Query available tools on the server
-2. **Execute Tools** - Run specific tools with provided arguments
+1. **Discover** - the client asks which tools exist and receives their JSON schemas.
+2. **Execute** - the client calls a tool with arguments and receives a structured result.
 
-### How MCP Works
+### How MCP works
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant AI as AI Model / MCP Client
+    participant S as MCP Server
+    participant T as Tool Registry
+    participant X as External API
+
+    AI->>S: initialize + capabilities
+    S-->>AI: server capabilities and protocol version
+    AI->>S: tools/list
+    S->>T: read registered tools
+    T-->>S: tool names and input schemas
+    S-->>AI: tool catalogue with JSON schemas
+    AI->>S: tools/call get_weather
+    S->>T: validate arguments against the schema
+    T->>X: live request or demo fallback
+    X-->>T: conditions or error status
+    T-->>S: ToolResult
+    S-->>AI: execution envelope with success flag
 ```
-+-------------------+                     +-----------------------+
-|                   |                     |                       |
-|    AI Model       |                     |     MCP Server        |
-|                   |                     |                       |
-+--------+----------+                     +--------+--------------+
-         |                                        |
-         |  1. Discovery Request                  |
-         |  "Do you have tools available?"       |
-         +-------------------------------------->
-         |                                        |
-         |  2. Tool List Response                 |
-         |  [get_weather, calculate, ...]        |
-         <--------------------------------------+
-         |                                        |
-         |  3. Execution Request                 |
-         |  "Run get_weather for 'Tokyo'"        |
-         +-------------------------------------->
-         |                                        |
-         |  4. Tool Result                        |
-         |  {temp: 22, condition: "Sunny"}        |
-         <--------------------------------------+
-         |                                        |
-```
+
+The raw protocol source for this repository is available as a standalone Mermaid file:
+[`docs/diagrams/request-lifecycle.mmd`](docs/diagrams/request-lifecycle.mmd).
 
 ---
 
 ## Features
 
-- **Tool Discovery**: List all available tools on the server
-- **Tool Execution**: Execute any registered tool with custom arguments
-- **Multiple Tool Types**: Weather, Calculator, Text Processor
-- **JSON RPC Protocol**: Standardized request/response format
-- **Error Handling**: Graceful handling of invalid requests
-- **Extensible**: Easy to add new tools
-- **No External Dependencies**: Uses only Python standard library
+- **Tool discovery** - a single catalogue endpoint that describes every tool and its input schema.
+- **Tool execution** - one execution endpoint with consistent envelopes and error semantics.
+- **Two transports** - JSON-RPC 2.0 over stdio for MCP clients, REST over HTTP for everything else.
+- **Live and demo weather** - real OpenWeatherMap data when `WEATHER_API_KEY` is set, clearly labelled simulated data when it is not.
+- **Interactive console** - a responsive, accessible web interface with live health, latency, tool forms, a response inspector and a raw request console.
+- **Structured errors** - one error shape for 400, 404, 405, 500 and 503 responses, plus tool-level failures inside the envelope.
+- **Observability** - correlation ids and response timing headers on every request, with structured logging.
+- **CORS ready** - the API is callable from the static edge deployment and from any origin you allow.
+- **One source of truth** - the browser interface lives in `ui_template.py`; the Flask app and the static build render the same markup, and CI proves they never drift.
+- **Zero build step** - pure Python standard library plus Flask, so the project clones and runs anywhere.
 
 ---
 
-## Prerequisites
+## Architecture
 
-Before you begin, ensure you have the following installed on your system:
+### System architecture
 
-| Requirement | Version | Notes |
-|-------------|---------|-------|
-| Python3 | 3.8+ | Required for all modules |
-| pip | Latest | For installing dependencies (optional) |
-| Git | Any recent version | For cloning the repository |
+```mermaid
+flowchart TB
+    Client["MCP Client<br/>Claude Desktop, IDE agents, custom hosts"]
+    Browser["Browser<br/>Human operator"]
 
-### System-Specific Installation
+    subgraph Edge["Edge Layer"]
+        Console["Web Console<br/>ui_template.py<br/>served by Flask"]
+        Static["Static Build<br/>dist/index.html<br/>edge CDN"]
+    end
 
-**Ubuntu/Debian:**
-```bash
-sudo apt update
-sudo apt install python3 python3-pip python3-venv git
+    subgraph Runtime["Serverless Runtime - Vercel Functions"]
+        Gateway["HTTP Gateway<br/>web_server.py<br/>validation, CORS, request ids"]
+        Core["MCP Core<br/>mcp_server.py<br/>discovery and execution"]
+        Registry["Tool Registry<br/>get_weather, calculate, process_text"]
+        Transport["Stdio Transport<br/>JSON-RPC 2.0 over stdin and stdout"]
+    end
+
+    subgraph External["External Services"]
+        OWM["OpenWeatherMap<br/>Current Weather API"]
+    end
+
+    Client -->|"JSON-RPC 2.0 over stdio"| Transport
+    Transport --> Core
+    Browser --> Console
+    Browser --> Static
+    Console -->|"GET /api/discover<br/>POST /api/execute"| Gateway
+    Static -->|"REST over CORS"| Gateway
+    Gateway --> Core
+    Core --> Registry
+    Registry -->|"live mode only"| OWM
+    OWM -->|"conditions or error status"| Registry
 ```
 
-**macOS:**
-```bash
-brew install python3 git
+### Component architecture
+
+```mermaid
+flowchart LR
+    subgraph WebServer["web_server.py - HTTP Gateway"]
+        Before["before_request<br/>request id, timer"]
+        After["after_request<br/>CORS, timing headers"]
+        Routes["Route handlers<br/>index, discover, execute, health, info, openapi"]
+        Errors["Error handlers<br/>404, 405, 500, exception"]
+        Guard["require_server decorator<br/>503 when the core is down"]
+    end
+
+    subgraph MCPServer["mcp_server.py - MCP Core"]
+        Handle["handle_request<br/>action router"]
+        Response["create_response<br/>standard envelope"]
+        Server["MCPServer<br/>dispatch and transactions"]
+        Tools["Tool and ToolResult<br/>dataclasses"]
+        Tx["api_transaction<br/>context manager"]
+        Weather["Weather handler<br/>live and demo modes"]
+        Calc["Calculator handler<br/>allow-listed characters"]
+        Text["Text handler<br/>case, reverse, length"]
+    end
+
+    subgraph Shared["Shared Assets"]
+        Template["ui_template.py<br/>single UI source"]
+        Build["build_site.py<br/>static renderer"]
+        Tests["test_client.py<br/>31 checks"]
+    end
+
+    Before --> Routes
+    Routes --> Guard
+    Guard --> Handle
+    Handle --> Response
+    Handle --> Server
+    Server --> Tools
+    Server --> Tx
+    Tx --> Weather
+    Server --> Calc
+    Server --> Text
+    After --> Errors
+    Template --> Build
+    Template --> Tests
 ```
 
-**Windows:**
-1. Download Python from https://www.python.org/downloads/
-2. Download Git from https://git-scm.com/download/win
+### Request lifecycle
 
-### Verify Installation
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as Web Console
+    participant GW as HTTP Gateway
+    participant MCP as MCP Core
+    participant API as OpenWeatherMap
 
-```bash
-# Verify Python
-python3 --version
-
-# Verify Git
-git --version
+    User->>UI: Choose a location and run get_weather
+    UI->>GW: POST /api/execute with tool and arguments
+    GW->>GW: Validate JSON body, tool name, argument types
+    GW->>MCP: execute_tool(get_weather, arguments)
+    MCP->>MCP: Open transaction context and dispatch to handler
+    alt WEATHER_API_KEY is configured
+        MCP->>API: GET /data/2.5/weather with q and units
+        API-->>MCP: 200 current conditions
+    else No API key is configured
+        MCP-->>MCP: Build demo payload with mode=demo
+    end
+    MCP-->>GW: ToolResult with success flag
+    GW-->>UI: 200 JSON envelope with X-Request-Id and timing
+    UI-->>User: Render result, highlight JSON, show latency
 ```
 
-### Required API Keys
+### Tool execution flow
 
-For real weather data, you need an OpenWeatherMap API key:
-1. Get a free API key at https://openweathermap.org/api
-2. Set the environment variable:
-   ```bash
-   export WEATHER_API_KEY=your_api_key_here
-   ```
+```mermaid
+flowchart TD
+    Start(["Tool request arrives"]) --> Validate["Validate request body and arguments"]
+    Validate -->|"invalid"| BadRequest["400 Invalid request<br/>JSON envelope with message"]
+    Validate -->|"valid"| Lookup["Look up tool in the registry"]
+    Lookup -->|"unknown tool"| NotFound["Error envelope<br/>available tools listed"]
+    Lookup -->|"found"| Handler["Run the tool handler inside a transaction"]
+    Handler --> CalcCheck{"Tool type"}
+    CalcCheck -->|"calculator"| Allow["Allow-list digits and operators"]
+    Allow -->|"rejected characters"| ToolError["ValueError<br/>surfaced as a tool error"]
+    Allow -->|"accepted"| Eval["Evaluate expression"]
+    Eval -->|"division by zero"| ToolError
+    Eval -->|"valid"| Result["ToolResult success"]
+    CalcCheck -->|"weather"| Fetch["Call OpenWeatherMap or build demo data"]
+    Fetch -->|"HTTP 401, 404, 429, 500, 503"| ApiError["Map status code to a readable message"]
+    ApiError --> ToolError
+    Fetch -->|"success"| Result
+    CalcCheck -->|"text processor"| Transform["Apply the requested transformation"]
+    Transform --> Result
+    Result --> Envelope["Wrap in the standard response envelope"]
+    ToolError --> Envelope
+    NotFound --> Envelope
+    BadRequest --> Envelope
+    Envelope --> End(["Return JSON to the caller"])
+```
 
-**Without API Key:** The server works in demo mode with simulated weather data for any location.
+### Deployment topology
 
-**With API Key:** Full access to real weather data for any city supported by OpenWeatherMap (200,000+ cities worldwide).
+```mermaid
+flowchart TB
+    Dev["Developer workstation<br/>python web_server.py"]
+    GitHub["GitHub<br/>OumaCavin/mcp-weather-server<br/>branch main"]
+
+    subgraph Actions["GitHub Actions"]
+        CI["CI workflow<br/>tests on Python 3.9, 3.11, 3.12<br/>hygiene gates"]
+        CD["Deploy workflow<br/>Vercel CLI build and deploy"]
+    end
+
+    subgraph Vercel["Vercel Platform"]
+        Func["Python Function<br/>web_server.py as WSGI app"]
+        Edge1["Edge network<br/>TLS, compression, caching"]
+    end
+
+    subgraph CDN["Edge CDN"]
+        Static["Static site<br/>dist/index.html"]
+    end
+
+    OWM["OpenWeatherMap"]
+    User["End user"]
+
+    Dev -->|"git push"| GitHub
+    GitHub --> CI
+    GitHub --> CD
+    CD -->|"vercel deploy --prebuilt"| Func
+    Func --> Edge1
+    Edge1 -->|"REST API and console"| User
+    GitHub -->|"static build"| Static
+    Static -->|"CORS calls to the production API"| Edge1
+    Func -->|"live mode only"| OWM
+```
+
+### CI/CD pipeline
+
+```mermaid
+flowchart LR
+    Push(["Push or pull request to main"]) --> Verify["CI - verify job"]
+    Push --> Hygiene["CI - hygiene job"]
+    Verify --> Compile["Byte-compile modules"]
+    Compile --> Sync["Verify dist matches the shared template"]
+    Sync --> Tests["Run the 31 test suite checks"]
+    Hygiene --> Lang["Reject non English content"]
+    Lang --> Secret["Reject embedded access tokens"]
+    Secret --> Conv["Enforce conventional commit messages"]
+    Conv --> Ident["Enforce the OumaCavin commit identity"]
+    Tests --> Gate{"All checks green"}
+    Ident --> Gate
+    Gate -->|"no"| Block(["Pull request cannot merge"])
+    Gate -->|"yes"| Deploy{"Vercel credentials present"}
+    Deploy -->|"yes"| Pull["vercel pull project settings"]
+    Pull --> Build["vercel build"]
+    Build --> Ship["vercel deploy --prebuilt"]
+    Ship --> Check["Poll the deployed health endpoint"]
+    Check -->|"healthy"| Done(["Deployment published"])
+    Deploy -->|"no"| Skip(["Deployment step skipped with a summary note"])
+```
+
+### Error handling
+
+```mermaid
+flowchart TD
+    Err(["Something failed"]) --> Kind{"Where did it fail"}
+    Kind -->|"client input"| Client["400 Invalid request"]
+    Kind -->|"unknown endpoint"| NotFound["404 with the list of endpoints"]
+    Kind -->|"wrong method"| Method["405 Method not allowed"]
+    Kind -->|"MCP core unavailable"| Down["503 Server initialization failed"]
+    Kind -->|"tool failure"| Tool["200 envelope with success false"]
+    Kind -->|"unexpected"| Fatal["500 Internal server error"]
+    Client --> Shape["Uniform JSON shape<br/>error, message, request id"]
+    NotFound --> Shape
+    Method --> Shape
+    Down --> Shape
+    Tool --> Shape
+    Fatal --> Shape
+    Shape --> Log["Structured log with the correlation id"]
+    Log --> Client2(["Caller sees a predictable contract"])
+```
+
+### Security boundaries
+
+```mermaid
+flowchart TB
+    subgraph Public["Public Internet - untrusted"]
+        User["Browser user"]
+        Agent["MCP client agent"]
+    end
+
+    subgraph Edge["Edge controls"]
+        TLS["TLS termination"]
+        Hdr["Security headers<br/>nosniff, DENY frame, referrer policy"]
+        CORS["CORS policy<br/>allowed origins and methods"]
+    end
+
+    subgraph App["Application boundary"]
+        Gateway["HTTP gateway<br/>validates every payload"]
+        Core["MCP core<br/>executes only registered tools"]
+    end
+
+    subgraph Secrets["Secret boundary"]
+        Key["WEATHER_API_KEY<br/>environment variable only"]
+        Token["Vercel tokens<br/>GitHub Actions secrets only"]
+    end
+
+    External["OpenWeatherMap"]
+
+    User --> TLS --> Hdr --> CORS --> Gateway
+    Agent -->|"JSON-RPC over stdio"| Core
+    Gateway --> Core
+    Core --> Key
+    Core --> External
+    Gateway --> Token
+    Calc["Calculator allow-list<br/>digits and operators only"]
+    Core --> Calc
+```
+
+### Diagram files
+
+Every diagram above is also published as a raw Mermaid file so it can be rendered outside this README. The files contain pure Mermaid syntax with no Markdown wrappers, no code fences and no headings, which is what GitHub expects from a `.mmd` file.
+
+| Diagram | File |
+| --- | --- |
+| System architecture | [`docs/diagrams/system-architecture.mmd`](docs/diagrams/system-architecture.mmd) |
+| Component architecture | [`docs/diagrams/component-architecture.mmd`](docs/diagrams/component-architecture.mmd) |
+| Request lifecycle | [`docs/diagrams/request-lifecycle.mmd`](docs/diagrams/request-lifecycle.mmd) |
+| Tool execution flow | [`docs/diagrams/tool-execution.mmd`](docs/diagrams/tool-execution.mmd) |
+| Deployment topology | [`docs/diagrams/deployment-topology.mmd`](docs/diagrams/deployment-topology.mmd) |
+| CI/CD pipeline | [`docs/diagrams/cicd-pipeline.mmd`](docs/diagrams/cicd-pipeline.mmd) |
+| Data flow | [`docs/diagrams/data-flow.mmd`](docs/diagrams/data-flow.mmd) |
+| Error handling | [`docs/diagrams/error-handling.mmd`](docs/diagrams/error-handling.mmd) |
+| Security boundaries | [`docs/diagrams/security-boundary.mmd`](docs/diagrams/security-boundary.mmd) |
+| Project structure | [`docs/diagrams/project-structure.mmd`](docs/diagrams/project-structure.mmd) |
 
 ---
 
-## Optional Tools
+## Tools
 
-The following tools are optional but recommended:
+### `get_weather`
 
-| Tool | Purpose | Installation |
-|------|---------|--------------|
-| pytest | For running unit tests | `pip install pytest` |
-| pytest-asyncio | For async test support | `pip install pytest-asyncio` |
+| Parameter | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `location` | string | yes | City name or location |
+| `units` | string | no | `celsius` (default) or `fahrenheit` |
+
+```bash
+curl -s -X POST https://mcp-weather-server.vercel.app/api/execute \
+  -H 'Content-Type: application/json' \
+  -d '{"tool": "get_weather", "arguments": {"location": "Nairobi"}}'
+```
+
+With `WEATHER_API_KEY` configured the response carries live conditions. Without it the response is explicitly marked `"mode": "demo"` and says so in the message field - the server never pretends simulated data is real.
+
+### `calculate`
+
+| Parameter | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `expression` | string | yes | Digits, `+ - * / . ( )` and spaces only |
+
+Division by zero, malformed expressions and any other character are rejected with a readable error instead of a stack trace.
+
+### `process_text`
+
+| Parameter | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `text` | string | yes | Text to transform |
+| `operation` | string | yes | `uppercase`, `lowercase`, `reverse` or `length` |
 
 ---
 
-## Clone and Setup
+## API reference
 
-### 1. Clone the Repository
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/` | The interactive web console |
+| `GET` | `/api/discover` | List every tool with its JSON schema |
+| `POST` | `/api/execute` | Execute a tool with arguments |
+| `GET` | `/api/health` | Liveness, version, tool count and weather mode |
+| `GET` | `/api/info` | Static server metadata |
+| `GET` | `/api/openapi.json` | OpenAPI 3.0 description of the API |
 
-```bash
-git clone https://github.com/OumaCavin/mcp-weather-server.git
-cd mcp-weather-server
-```
+Every response carries `X-Request-Id`, `X-Response-Time-Ms` and `X-Server-Version`.
 
-### 2. Create Virtual Environment
-
-```bash
-# Create virtual environment
-python3 -m venv .venv
-
-# Activate virtual environment
-# On Linux/macOS:
-source .venv/bin/activate
-
-# On Windows:
-.\.venv\Scripts\activate
-```
-
-### 3. Verify Setup
+### Discovery
 
 ```bash
-# Verify these files exist:
-ls -la
-
-# Expected output should include:
-# - mcp_server.py
-# - test_client.py
-# - requirements.txt
-# - README.md
-# - .gitignore
+curl -s https://mcp-weather-server.vercel.app/api/discover
 ```
 
-### 4. Set Up Environment Variables (Optional)
-
-This project does not require environment variables. All configuration is handled internally.
-
----
-
-## Quick Start
-
-### Running the Server
-
-**Important:** The server reads JSON requests from stdin and outputs JSON responses. It will appear to "hang" if run without input - this is expected behavior. The server is waiting for input.
-
-**Option 1: Run with a test request (recommended for first-time users)**
-
-```bash
-# Test tool discovery - this will exit immediately after showing results
-echo '{"action": "discover"}' | python3 mcp_server.py
-
-# Or test weather tool
-echo '{"action": "execute", "payload": {"tool": "get_weather", "arguments": {"location": "Tokyo"}}}' | python3 mcp_server.py
-```
-
-**Option 2: Run the test suite (recommended)**
-
-```bash
-# Run all tests at once - the server will work automatically
-python3 test_client.py
-```
-
-**Option 3: Interactive mode (for advanced users)**
-
-1. **Start the server** - it will wait for input
-   ```bash
-   python3 mcp_server.py
-   ```
-2. **Type or paste** a JSON request
-3. **Press Enter** to send
-4. **View the response**
-5. **Press Ctrl+C** to exit
-
-### Available Tools
-
-| Tool Name | Description | Required Parameters |
-|-----------|-------------|---------------------|
-| `get_weather` | Get current weather for a location | `location` (string) |
-| `calculate` | Perform arithmetic calculations | `expression` (string) |
-| `process_text` | Transform text (uppercase, lowercase, reverse, length) | `text`, `operation` |
-
----
-
-## API Reference
-
-### 1. Tool Discovery
-
-List all available tools on the server.
-
-**Request:**
-```json
-{
-  "action": "discover"
-}
-```
-
-**Expected Response:**
 ```json
 {
   "mcpVersion": "1.0",
@@ -268,184 +497,145 @@ List all available tools on the server.
         "inputSchema": {
           "type": "object",
           "properties": {
-            "location": {
-              "type": "string",
-              "description": "The city name or location to get weather for"
-            },
-            "units": {
-              "type": "string",
-              "enum": ["celsius", "fahrenheit"]
-            }
+            "location": { "type": "string", "description": "The city name or location to get weather for" },
+            "units": { "type": "string", "enum": ["celsius", "fahrenheit"], "default": "celsius" }
           },
           "required": ["location"]
         },
         "toolType": "weather"
-      },
-      {
-        "name": "calculate",
-        "description": "Perform arithmetic calculations",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "expression": {
-              "type": "string",
-              "description": "Mathematical expression to evaluate"
-            }
-          },
-          "required": ["expression"]
-        },
-        "toolType": "calculator"
-      },
-      {
-        "name": "process_text",
-        "description": "Process and transform text (uppercase, lowercase, reverse, length)",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string",
-              "description": "Text to process"
-            },
-            "operation": {
-              "type": "string",
-              "enum": ["uppercase", "lowercase", "reverse", "length"],
-              "description": "Operation to perform on text"
-            }
-          },
-          "required": ["text", "operation"]
-        },
-        "toolType": "text_processor"
       }
     ]
   }
 }
 ```
 
-### 2. Tool Execution
+### Execution
 
-Execute a specific tool with arguments.
-
-**Request:**
-```json
-{
-  "action": "execute",
-  "payload": {
-    "tool": "get_weather",
-    "arguments": {
-      "location": "San Francisco",
-      "units": "celsius"
-    }
-  }
-}
+```bash
+curl -s -X POST https://mcp-weather-server.vercel.app/api/execute \
+  -H 'Content-Type: application/json' \
+  -d '{"tool": "calculate", "arguments": {"expression": "(128 * 4) + 96"}}'
 ```
 
-**Expected Response:**
 ```json
 {
   "mcpVersion": "1.0",
   "type": "execution",
   "data": {
     "success": true,
-    "data": {
-      "location": "San Francisco",
-      "temperature": 22,
-      "units": "celsius",
-      "condition": "Partly Cloudy",
-      "humidity": 65,
-      "wind_speed": "15 km/h"
-    },
+    "data": { "expression": "(128 * 4) + 96", "result": 608 },
     "error": null
   }
 }
 ```
 
-### 3. Calculator Execution
+### Health
 
-**Request:**
+```bash
+curl -s https://mcp-weather-server.vercel.app/api/health
+```
+
 ```json
 {
-  "action": "execute",
-  "payload": {
-    "tool": "calculate",
-    "arguments": {
-      "expression": "25 * 4 + 10"
-    }
-  }
+  "status": "healthy",
+  "server": "MCP Weather Server",
+  "version": "2.0.0",
+  "mcp_version": "1.0",
+  "tools_available": 3,
+  "weather_mode": "demo",
+  "uptime": "operational",
+  "uptime_seconds": 128.4,
+  "timestamp": "2026-12-30T21:14:07Z",
+  "request_id": "8c41f0a7d2b9"
 }
 ```
 
-**Expected Response:**
+### Errors
+
+```json
+{
+  "error": "Invalid request",
+  "message": "The 'tool' field is required and must be a string"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | Missing tool name, non-JSON body, or arguments that are not an object |
+| `404` | Unknown endpoint (the body lists the available endpoints) |
+| `405` | Unsupported HTTP method |
+| `500` | Unexpected server error |
+| `503` | The MCP core failed to initialise |
+
+Tool-level failures return `200` with `"success": false` and a populated `"error"` field, matching JSON-RPC semantics where the call itself succeeded.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+| Requirement | Version | Notes |
+| --- | --- | --- |
+| Python | 3.9 or newer | Required for every module |
+| pip | Latest | Used to install Flask |
+| Git | Any recent version | Required to clone the repository |
+
+```bash
+# Ubuntu and Debian
+sudo apt update && sudo apt install -y python3 python3-pip python3-venv git
+
+# macOS
+brew install python3 git
+```
+
+### Clone and set up
+
+```bash
+git clone https://github.com/OumaCavin/mcp-weather-server.git
+cd mcp-weather-server
+
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+pip install -r requirements.txt
+```
+
+### Configure the weather API key
+
+Real weather data needs a free [OpenWeatherMap](https://openweathermap.org/api) key:
+
+```bash
+export WEATHER_API_KEY=your_api_key_here
+```
+
+Without the variable the server runs in demo mode, labels every weather result as simulated and keeps every other tool fully functional.
+
+### Run it
+
+```bash
+python web_server.py
+```
+
+Open <http://localhost:5000> for the console, or call the API directly:
+
+```bash
+curl -s http://localhost:5000/api/health
+```
+
+### Use it as an MCP client
+
+The server also speaks JSON-RPC 2.0 over stdio, which is how MCP clients connect:
+
+```bash
+echo '{"action": "discover"}' | python mcp_server.py
+```
+
 ```json
 {
   "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": true,
-    "data": {
-      "expression": "25 * 4 + 10",
-      "result": 110
-    },
-    "error": null
-  }
-}
-```
-
-### 4. Text Processor
-
-**Request:**
-```json
-{
-  "action": "execute",
-  "payload": {
-    "tool": "process_text",
-    "arguments": {
-      "text": "Hello World",
-      "operation": "reverse"
-    }
-  }
-}
-```
-
-**Expected Response:**
-```json
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": true,
-    "data": {
-      "original_text": "Hello World",
-      "operation": "reverse",
-      "result": "dlroW olleH"
-    },
-    "error": null
-  }
-}
-```
-
-### 5. Error Handling
-
-**Request:**
-```json
-{
-  "action": "execute",
-  "payload": {
-    "tool": "non_existent_tool",
-    "arguments": {}
-  }
-}
-```
-
-**Expected Response:**
-```json
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": false,
-    "data": null,
-    "error": "Tool 'non_existent_tool' not found"
-  }
+  "type": "discovery",
+  "data": { "tools": [ "..." ] }
 }
 ```
 
@@ -453,582 +643,161 @@ Execute a specific tool with arguments.
 
 ## Testing
 
-### Run Test Suite
-
-Execute the comprehensive test client to verify all functionality:
+The suite covers four layers: the MCP core, the stdio transport, the HTTP gateway and repository hygiene.
 
 ```bash
-# Run all tests
-python3 test_client.py
+python test_client.py            # everything, verbose
+python -m unittest test_client   # same suite through the standard runner
 ```
 
-**Expected Output:**
+Expected tail of a successful run:
+
 ```
-************************************************************
-MCP WEATHER SERVER - TEST SUITE
-Author: Cavin Otieno
-************************************************************
+Ran 31 tests in 0.62s
 
-============================================================
-TEST 1: TOOL DISCOVERY
-============================================================
-Request: 'Do you have a tool for weather?'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "discovery",
-  "data": {
-    "tools": [...]
-  }
-}
-
-============================================================
-TEST 2: WEATHER TOOL EXECUTION
-============================================================
-Request: 'Please execute weather tool for location San Francisco'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": true,
-    "data": {
-      "location": "San Francisco",
-      "temperature": 22,
-      "units": "celsius",
-      "condition": "Partly Cloudy",
-      "humidity": 65,
-      "wind_speed": "15 km/h"
-    },
-    "error": null
-  }
-}
-
-============================================================
-TEST 3: CALCULATOR TOOL EXECUTION
-============================================================
-Request: 'Please calculate 25 * 4 + 10'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": true,
-    "data": {
-      "expression": "25 * 4 + 10",
-      "result": 110
-    },
-    "error": null
-  }
-}
-
-============================================================
-TEST 4: TEXT PROCESSOR TOOL EXECUTION
-============================================================
-Request: 'Reverse the text Hello World'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": true,
-    "data": {
-      "original_text": "Hello World",
-      "operation": "reverse",
-      "result": "dlroW olleH"
-    },
-    "error": null
-  }
-}
-
-============================================================
-TEST 5: ERROR HANDLING
-============================================================
-Request: 'Execute non-existent tool get_time'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "execution",
-  "data": {
-    "success": false,
-    "data": null,
-    "error": "Tool 'get_time' not found"
-  }
-}
-
-============================================================
-TEST 6: GET TOOL INFORMATION
-============================================================
-Request: 'Get details for weather tool'
-------------------------------------------------------------
-Response:
-{
-  "mcpVersion": "1.0",
-  "type": "tool_info",
-  "data": {
-    "name": "get_weather",
-    "description": "Get current weather information for a specified location",
-    "inputSchema": {...},
-    "toolType": "weather"
-  }
-}
-
-============================================================
-TEST SUMMARY
-============================================================
-[PASS] Tool Discovery
-[PASS] Weather Execution
-[PASS] Calculator Execution
-[PASS] Text Processor
-[PASS] Error Handling
-[PASS] Get Tool Info
-============================================================
+OK
 ```
 
-### Unit Tests with pytest (Optional)
+What it checks:
+
+- **Core** - discovery lists exactly three tools, the calculator computes, division by zero is rejected, unknown characters are refused, the text processor transforms and reports length, weather works in demo mode, an unknown tool fails cleanly.
+- **Transport** - discovery, execution, malformed JSON and empty input over the real stdio transport.
+- **HTTP** - every route, the validation errors, the JSON 404, CORS and correlation headers.
+- **Hygiene** - no prohibited vendor strings, no Chinese characters, no embedded access tokens, the generated site matches the shared template, every commit uses a conventional message and the `OumaCavin` identity, and every Python file compiles.
+
+Regenerate the static build and verify it is in sync:
 
 ```bash
-# Install pytest (optional, not required for basic testing)
-pip3 install pytest pytest-asyncio
-
-# Run tests
-pytest test_client.py -v
-```
-
-### Manual Testing Examples
-
-Test tool discovery:
-```bash
-echo '{"action": "discover"}' | python3 mcp_server.py
-```
-
-Test weather execution:
-```bash
-echo '{"action": "execute", "payload": {"tool": "get_weather", "arguments": {"location": "Tokyo"}}}' | python3 mcp_server.py
-```
-
-Test calculator:
-```bash
-echo '{"action": "execute", "payload": {"tool": "calculate", "arguments": {"expression": "100 / 5"}}}' | python3 mcp_server.py
-```
-
-Test text processing:
-```bash
-echo '{"action": "execute", "payload": {"tool": "process_text", "arguments": {"text": "Hello", "operation": "uppercase"}}}' | python3 mcp_server.py
+python build_site.py           # write dist/index.html
+python build_site.py --check   # fail if the committed build is stale
 ```
 
 ---
 
-## Project Structure
+## Project structure
 
+```mermaid
+flowchart TB
+    Root["mcp-weather-server/"]
+    Root --> Core["mcp_server.py<br/>MCP core, tools, stdio transport"]
+    Root --> Web["web_server.py<br/>Flask gateway and API"]
+    Root --> Ui["ui_template.py<br/>shared browser interface"]
+    Root --> Build["build_site.py<br/>static site generator"]
+    Root --> Tests["test_client.py<br/>unittest suite"]
+    Root --> Dist["dist/index.html<br/>generated static build"]
+    Root --> Config["requirements.txt<br/>vercel.json"]
+    Root --> Docs["docs/<br/>diagrams and screenshots"]
+    Root --> CI[".github/workflows/<br/>ci.yml and deploy.yml"]
+    Ui -->|"rendered by"| Web
+    Ui -->|"rendered by"| Build
+    Build --> Dist
+    Tests -->|"guards"| Core
+    Tests -->|"guards"| Web
+    Tests -->|"guards"| Dist
 ```
+
+```text
 mcp-weather-server/
-|
-+-- .github/
-|   +-- workflows/
-|       +-- vercel.yml   # GitHub Actions deployment workflow
-|
-+-- mcp_server.py        # Main MCP server (CLI interface)
-|
-+-- web_server.py        # Flask web interface (HTTP API)
-|
-+-- test_client.py       # Comprehensive test suite
-|
-+-- requirements.txt     # Python dependencies
-|
-+-- vercel.json         # Vercel deployment configuration
-|
-+-- README.md           # This file
-|
-+-- .gitignore          # Git ignore patterns
-|
-+-- dist/               # Deployment-ready files
-|
-+-- .git/               # Git repository
+├── .github/workflows/
+│   ├── ci.yml                 # tests and hygiene gates
+│   └── deploy.yml             # Vercel build, deploy and health check
+├── docs/
+│   ├── diagrams/              # raw Mermaid diagram files
+│   └── screenshots/           # captured images of the live app
+├── scripts/
+│   └── capture_screenshots.py # regenerates the screenshots
+├── dist/
+│   └── index.html             # generated static build
+├── build_site.py              # renders dist/index.html from ui_template.py
+├── mcp_server.py              # MCP core, tool registry, stdio transport
+├── test_client.py             # the test suite
+├── ui_template.py             # the single source of the browser interface
+├── vercel.json                # Vercel build and routing configuration
+├── web_server.py              # Flask gateway, API and error handling
+├── requirements.txt
+└── README.md
 ```
 
 ---
 
-## Extending the Server
+## CI/CD
 
-Add new tools by registering them in the `_register_builtin_tools` method:
+Two GitHub Actions workflows run on every push and pull request to `main`.
 
-```python
-def _register_builtin_tools(self) -> None:
-    super()._register_builtin_tools()
+**`ci.yml` - always green, no secrets required**
 
-    self.register_tool(Tool(
-        name="my_new_tool",
-        description="Description of what the tool does",
-        input_schema={
-            "type": "object",
-            "properties": {
-                "param1": {"type": "string", "description": "..."}
-            },
-            "required": ["param1"]
-        },
-        tool_type="custom",
-        handler=self._handle_my_new_tool
-    ))
+| Job | What it does |
+| --- | --- |
+| `verify` | Runs on Python 3.9, 3.11 and 3.12: byte-compiles every module, checks the generated site matches the shared template and runs the full test suite |
+| `hygiene` | Rejects Chinese characters, rejects embedded access tokens, enforces conventional commit messages and enforces the `OumaCavin <cavin.otieno012@gmail.com>` commit identity |
 
-def _handle_my_new_tool(self, args: Dict[str, Any]) -> Dict[str, Any]:
-    # Implement tool logic here
-    return {"result": "..."}
-```
+**`deploy.yml` - Vercel deployment**
 
----
+Pull requests get a preview deployment, pushes to `main` get a production deployment, and the workflow polls `/api/health` on the new deployment until it reports `healthy`.
 
-## Security Considerations
+The deployment job is **gated on credentials**. If the repository has no Vercel secrets the job skips the deployment and writes a summary explaining exactly which secrets to add, instead of failing the run:
 
-- **Input Validation**: The calculator tool only allows safe characters (+-*/.() 0-9)
-- **No External Network Calls**: All tools run locally by default
-- **Sandboxed Execution**: Tool handlers run in controlled environment
+| Secret | Where it comes from |
+| --- | --- |
+| `VERCEL_TOKEN` | A Vercel access token, ideally scoped to this project |
+| `VERCEL_ORG_ID` | `orgId` from `.vercel/project.json` after running `vercel link` |
+| `VERCEL_PROJECT_ID` | `projectId` from the same file |
+
+Add them under **Settings -> Secrets and variables -> Actions -> New repository secret**.
+
+While those secrets are absent the production deployment is still served automatically by the **Vercel Git integration**, which is why a push to `main` publishes a new build without any extra configuration.
 
 ---
 
 ## Deployment
 
-### Live Demo
+### Vercel (recommended)
 
-Access the deployed MCP Weather Server demo: **https://mcp-weather-server.vercel.app/**
+The repository ships a `vercel.json` that builds `web_server.py` with the `@vercel/python` runtime and routes every path to the Flask app.
 
-This is a static demo showing the MCP server capabilities. For full functionality, run locally or deploy to a cloud platform.
+1. Import the repository at [vercel.com/new](https://vercel.com/new) using the **Deploy with Vercel** button at the top of this README.
+2. Add `WEATHER_API_KEY` as a project environment variable to enable live weather.
+3. Every push to `main` deploys automatically.
 
-### GitHub Actions Setup
+### Static edge deployment
 
-To enable automated Vercel deployments:
-
-1. **Get Vercel Token**: Create a Vercel token at [vercel.com/account/tokens](https://vercel.com/account/tokens)
-
-2. **Add Secrets to GitHub**:
-   - Go to `Settings > Secrets and variables > Actions` in your repository
-   - Add these secrets:
-     - `VERCEL_TOKEN`: Your Vercel access token
-     - `VERCEL_ORG_ID`: Your Vercel organization ID (from `vercel.json` or project settings)
-     - `VERCEL_PROJECT_ID`: Your Vercel project ID (from `vercel.json` or project settings)
-
-3. **Link Vercel Project**: Run `vercel link` locally and copy the org and project IDs from `.vercel/project.json`
-
-### Local Deployment with Web Interface
-
-For the complete web interface with API endpoints:
+The console is also published as a static build on a global CDN, calling the production API over CORS:
 
 ```bash
-# Clone and setup
-git clone https://github.com/OumaCavin/mcp-weather-server.git
-cd mcp-weather-server
-
-# Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate  # Linux/macOS
-
-# Install dependencies
-pip install flask
-
-# Run the web server
-python web_server.py
-
-# Access at http://localhost:5000
+python build_site.py                     # renders dist/index.html
+python scripts/capture_screenshots.py \
+  --url https://mcp-weather-server.vercel.app \
+  --out docs/screenshots
 ```
 
----
+Because the static build and the Flask app render the same template, they can never drift apart - `python build_site.py --check` fails CI if they ever do.
 
-### Platform-Specific Deployment Guides
+### Local
 
-#### 1. Docker Deployment
-
-**Dockerfile:**
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY mcp_server.py web_server.py .
-
-EXPOSE 5000
-
-CMD ["python", "web_server.py"]
-```
-
-**Build and Run:**
 ```bash
-# Build image
-docker build -t mcp-weather-server .
-
-# Run container
-docker run -d -p 5000:5000 --name mcp-server mcp-weather-server
-```
-
-**Docker Compose:**
-```yaml
-version: '3.8'
-services:
-  mcp-server:
-    build: .
-    ports:
-      - "5000:5000"
-    restart: unless-stopped
+python web_server.py       # http://localhost:5000
 ```
 
 ---
 
-#### 2. Heroku Deployment
+## Security
 
-**Requirements:**
-- Heroku CLI installed
-- Git initialized
-
-**Steps:**
-```bash
-# Create Procfile
-echo "web: python web_server.py" > Procfile
-
-# Login to Heroku
-heroku login
-
-# Create Heroku app
-heroku create mcp-weather-server
-
-# Set buildpack for Python
-heroku buildpacks:set heroku/python
-
-# Deploy
-git push heroku main
-
-# Open app
-heroku open
-```
-
-**runtime.txt (specify Python version):**
-```
-python-3.11.0
-```
-
----
-
-#### 3. Railway Deployment
-
-**Steps:**
-1. Go to [Railway.app](https://railway.app)
-2. Connect your GitHub repository
-3. Select the repository
-4. Railway will auto-detect Python and deploy
-5. Set start command: `python web_server.py`
-
----
-
-#### 4. Render Deployment
-
-**Steps:**
-1. Go to [Render.com](https://render.com)
-2. Create a New Web Service
-3. Connect your GitHub repository
-4. Configure:
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `python web_server.py`
-5. Deploy
-
----
-
-#### 5. Vercel Deployment
-
-Create `vercel.json`:
-```json
-{
-  "builds": [
-    {
-      "src": "web_server.py",
-      "use": "@vercel/python"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "web_server.py"
-    }
-  ]
-}
-```
-
-**Steps:**
-```bash
-# Install Vercel CLI
-npm i -g vercel
-
-# Deploy
-vercel
-```
-
----
-
-#### 6. AWS Lambda Deployment
-
-**lambda_function.py:**
-```python
-import json
-from mcp_server import MCPServer, handle_request
-
-server = MCPServer()
-
-def lambda_handler(event, context):
-    body = json.loads(event.get('body', '{}'))
-    response = handle_request(body, server)
-    return {
-        'statusCode': 200,
-        'body': json.dumps(response)
-    }
-```
-
-**Requirements:**
-```bash
-pip install flask
-zip -r deployment.zip lambda_function.py mcp_server.py
-aws lambda create-function --function-name mcp-server ...
-```
-
----
-
-#### 7. Google Cloud Run Deployment
-
-**Steps:**
-```bash
-# Build and push to Google Container Registry
-gcloud builds submit --tag gcr.io/PROJECT_ID/mcp-server
-
-# Deploy to Cloud Run
-gcloud run deploy mcp-server --image gcr.io/PROJECT_ID/mcp-server --platform managed
-```
-
----
-
-#### 8. Azure App Service Deployment
-
-**Steps:**
-1. Create Web App in Azure Portal
-2. Configure deployment method (GitHub/Local Git/FTP)
-3. Set startup command: `python web_server.py`
-
-**Azure CLI:**
-```bash
-az webapp create --resource-group myGroup --plan myPlan --name mcp-server
-az webapp up --name mcp-server --location eastus
-```
-
----
-
-### API Endpoints (Web Server)
-
-When deployed with `web_server.py`:
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Web interface |
-| `/api/discover` | GET | List all available tools |
-| `/api/execute` | POST | Execute a tool |
-| `/api/health` | GET | Server health check |
-
-**Example API Usage:**
-```bash
-# Discover tools
-curl https://your-server.com/api/discover
-
-# Execute tool
-curl -X POST https://your-server.com/api/execute \
-  -H "Content-Type: application/json" \
-  -d '{"tool": "get_weather", "arguments": {"location": "Tokyo"}}'
-```
-
----
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PORT` | Server port | `5000` |
-| `DEBUG` | Enable debug mode | `False` |
-
----
-
-### Health Monitoring
-
-The server provides a `/api/health` endpoint for monitoring:
-
-```json
-{
-  "status": "healthy",
-  "server": "MCP Weather Server",
-  "version": "1.0.0"
-}
-```
-
----
-
-### Troubleshooting
-
-**Port Already in Use:**
-```bash
-# Find process using port 5000
-lsof -i :5000
-# Kill the process
-kill -9 PID
-```
-
-**Dependencies Not Installing:**
-```bash
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-**Server Not Responding:**
-- Check firewall settings
-- Verify port is open
-- Check logs for errors
-
----
-
-### Redeployment Checklist
-
-When redeploying to new platforms:
-
-- [ ] Update `requirements.txt` with all dependencies
-- [ ] Test locally with `python web_server.py`
-- [ ] Verify health endpoint responds
-- [ ] Check API endpoints work correctly
-- [ ] Update README if new deployment method added
+- The calculator evaluates only digits and `+ - * / . ( )`; every other character is rejected before evaluation.
+- No credential is ever embedded in the source tree. The API key lives in `WEATHER_API_KEY` and the deployment tokens live in GitHub Actions secrets.
+- Every request is validated before it reaches the MCP core, and errors are logged with a correlation id instead of leaking stack traces.
+- The deployment sets `X-Content-Type-Options`, `X-Frame-Options`, `X-XSS-Protection` and `Referrer-Policy` headers.
+- The public API is intentionally open and unauthenticated, which suits a demo. Put it behind a gateway with rate limiting and authentication before using it for anything sensitive.
 
 ---
 
 ## Contributing
 
-Contributions welcome! Please follow these steps:
-
-1. **Fork the Repository**
-2. **Create a Feature Branch**
-   ```bash
-   git checkout -b feature/my-new-feature
-   ```
-3. **Make Your Changes**
-4. **Run Tests**
-   ```bash
-   python3 test_client.py
-   ```
-5. **Commit Changes** (Follow conventional commit format)
-   ```bash
-   git commit -m "feat(tool): add my new tool"
-   ```
-6. **Push to Your Fork**
-   ```bash
-   git push origin feature/my-new-feature
-   ```
-7. **Create Pull Request**
+1. Fork the repository and create a branch.
+2. Install the dependencies and run the suite: `pip install -r requirements.txt && python test_client.py`.
+3. Keep every commit conventional: `<type>(<scope>): <description>`.
+4. Sign off your commits as `OumaCavin <cavin.otieno012@gmail.com>` - CI enforces this.
+5. Keep the codebase in English only, and keep the generated site in sync with `ui_template.py`.
+6. Open a pull request. CI runs the full matrix and the hygiene gates before it can merge.
 
 ---
 
@@ -1037,7 +806,10 @@ Contributions welcome! Please follow these steps:
 <details>
 <summary><b>MIT License</b></summary>
 
-Copyright (c) 2024 Cavin Otieno
+```text
+MIT License
+
+Copyright (c) 2026 Cavin Otieno
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1056,17 +828,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
 
 </details>
 
 ---
 
-## Support
+## Acknowledgements
 
-For questions or support, please open an issue on GitHub.
+- The [Model Context Protocol](https://modelcontextprotocol.io/) specification for the protocol this server implements.
+- [OpenWeatherMap](https://openweathermap.org/api) for the live weather data.
+- [Flask](https://flask.palletsprojects.com/) and [Vercel](https://vercel.com/) for the runtime and the deployment platform.
 
----
+**Author:** Cavin Otieno ([@OumaCavin](https://github.com/OumaCavin)) - [cavin.otieno012@gmail.com](mailto:cavin.otieno012@gmail.com)
 
-**Author:** Cavin Otieno
-**GitHub:** https://github.com/OumaCavin/mcp-weather-server
-**License:** MIT
+![Copyright](https://img.shields.io/badge/dynamic/json?url=https://api.github.com/repos/OumaCavin/mcp-weather-server&query=%24.pushed_at&prefix=%C2%A9&suffix=+Cavin+Otieno&color=blue)
