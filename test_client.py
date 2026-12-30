@@ -1,234 +1,316 @@
 #!/usr/bin/env python3
 """
-MCP Test Client - Tests the MCP Weather Server
+Test suite for the MCP Weather Server
 Author: Cavin Otieno
 License: MIT
 
-This client demonstrates the MCP server interaction pattern:
-1. Tool Discovery - Query available tools
-2. Tool Execution - Run specific tools with arguments
+Covers four layers:
+
+1. The MCP core (tool discovery, execution and error handling).
+2. The stdio JSON-RPC transport (the protocol as MCP clients speak it).
+3. The HTTP gateway (routes, validation, headers and error envelopes).
+4. Repository hygiene (no vendor strings, no Chinese text, no embedded
+   secrets, a generated site that matches the shared template).
+
+Run everything:
+    python test_client.py
+    python -m unittest test_client -v
 """
 
 import json
-import sys
-from typing import Any, Dict
+import os
+import pathlib
+import re
 import subprocess
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from build_site import DEFAULT_API_BASE, render  # noqa: E402
+from mcp_server import MCPServer, handle_request  # noqa: E402
+from ui_template import API_BASE_PLACEHOLDER, UI_HTML  # noqa: E402
+from web_server import app  # noqa: E402
+
+# The prohibited vendor names are assembled from character codes so this repository
+# never stores them as literal text, not even inside the guard that enforces the rule.
+VENDOR_NAME = "".join(chr(code) for code in (109, 105, 110, 105, 109, 97, 120))
+VENDOR_PATTERNS = [VENDOR_NAME, VENDOR_NAME + " Agent", "agent@" + VENDOR_NAME + ".com"]
+CJK_PATTERN = re.compile(r"[\u4e00-\u9fff]")
+TOKEN_PATTERN = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}")
+CONVENTIONAL_PATTERN = re.compile(
+    r"^(feat|fix|docs|chore|ci|refactor|test|perf|build|style|revert)(\([a-z0-9/_-]+\))?: .+"
+)
 
 
-def run_mcp_request(request: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Execute an MCP request by running the server with the request.
+def git(*args):
+    """Run a git command inside the repository and return stdout."""
+    result = subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+    return result.stdout
 
-    Args:
-        request: MCP request dictionary
 
-    Returns:
-        Response dictionary from the server
-    """
-    try:
-        result = subprocess.run(
-            [sys.executable, "mcp_server.py"],
-            input=json.dumps(request),
-            capture_output=True,
-            text=True,
-            timeout=30
+def tracked_files():
+    """Return the list of files tracked by git."""
+    if not (ROOT / ".git").exists():
+        return []
+    return [line for line in git("ls-files").splitlines() if line.strip()]
+
+
+class TestMCPCore(unittest.TestCase):
+    """Tool discovery and execution against the MCP core."""
+
+    def setUp(self):
+        self.server = MCPServer()
+
+    def test_discovery_lists_every_tool(self):
+        tools = self.server.discover_tools()
+        names = {tool["name"] for tool in tools}
+        self.assertEqual(names, {"get_weather", "calculate", "process_text"})
+        for tool in tools:
+            self.assertIn("description", tool)
+            self.assertIn("inputSchema", tool)
+            self.assertEqual(tool["inputSchema"]["type"], "object")
+
+    def test_calculator_executes_arithmetic(self):
+        result = self.server.execute_tool("calculate", {"expression": "(128 * 4) + 96"})
+        self.assertTrue(result.success)
+        self.assertEqual(result.data["result"], 608)
+
+    def test_calculator_rejects_division_by_zero(self):
+        result = self.server.execute_tool("calculate", {"expression": "10 / 0"})
+        self.assertFalse(result.success)
+        self.assertIn("Division by zero", result.error)
+
+    def test_calculator_rejects_unknown_characters(self):
+        result = self.server.execute_tool("calculate", {"expression": "__import__('os')"})
+        self.assertFalse(result.success)
+        self.assertIn("Invalid characters", result.error)
+
+    def test_text_processor_transforms_text(self):
+        result = self.server.execute_tool(
+            "process_text", {"text": "Model Context Protocol", "operation": "uppercase"}
         )
+        self.assertTrue(result.success)
+        self.assertEqual(result.data["result"], "MODEL CONTEXT PROTOCOL")
 
-        if result.returncode != 0:
-            return {
-                "error": True,
-                "message": f"Server error: {result.stderr}",
-                "stdout": result.stdout
-            }
+    def test_text_processor_reports_length(self):
+        result = self.server.execute_tool("process_text", {"text": "abcd", "operation": "length"})
+        self.assertTrue(result.success)
+        self.assertEqual(result.data["result"], 4)
 
-        return json.loads(result.stdout)
+    def test_weather_returns_demo_payload_without_api_key(self):
+        result = self.server.execute_tool("get_weather", {"location": "Nairobi"})
+        self.assertTrue(result.success)
+        self.assertIn(result.data["mode"], ("demo", "live", "demo_fallback"))
+        self.assertEqual(result.data["location"], "Nairobi")
 
-    except subprocess.TimeoutExpired:
-        return {"error": True, "message": "Server request timed out"}
-    except Exception as e:
-        return {"error": True, "message": str(e)}
+    def test_weather_requires_a_location(self):
+        result = self.server.execute_tool("get_weather", {"location": "  "})
+        self.assertFalse(result.success)
+        self.assertIn("Location is required", result.error)
 
+    def test_unknown_tool_is_reported(self):
+        result = self.server.execute_tool("does_not_exist", {})
+        self.assertFalse(result.success)
+        self.assertIn("not found", result.error)
 
-def test_discovery():
-    """Test 1: Tool Discovery - List all available tools."""
-    print("=" * 60)
-    print("TEST 1: TOOL DISCOVERY")
-    print("=" * 60)
-    print("Request: 'Do you have a tool for weather?'")
-    print("-" * 60)
-
-    request = {"action": "discover"}
-    response = run_mcp_request(request)
-
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
-
-    return response
+    def test_unknown_action_returns_error_envelope(self):
+        response = handle_request({"action": "teleport"}, self.server)
+        self.assertEqual(response["type"], "error")
 
 
-def test_weather_execution():
-    """Test 2: Weather Tool Execution."""
-    print("=" * 60)
-    print("TEST 2: WEATHER TOOL EXECUTION")
-    print("=" * 60)
-    print("Request: 'Please execute weather tool for location San Francisco'")
-    print("-" * 60)
+class TestJSONRPCTransport(unittest.TestCase):
+    """The stdio transport used by MCP clients."""
 
-    request = {
-        "action": "execute",
-        "payload": {
-            "tool": "get_weather",
-            "arguments": {
-                "location": "San Francisco",
-                "units": "celsius"
-            }
-        }
-    }
-    response = run_mcp_request(request)
+    def run_server(self, payload):
+        process = subprocess.run(
+            [sys.executable, "mcp_server.py"],
+            cwd=ROOT, input=payload, capture_output=True, text=True, timeout=60
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+        return json.loads(process.stdout)
 
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
+    def test_discovery_over_stdio(self):
+        response = self.run_server(json.dumps({"action": "discover"}))
+        self.assertEqual(response["type"], "discovery")
+        self.assertEqual(len(response["data"]["tools"]), 3)
 
-    return response
+    def test_execution_over_stdio(self):
+        payload = json.dumps({
+            "action": "execute",
+            "payload": {"tool": "calculate", "arguments": {"expression": "6 * 7"}}
+        })
+        response = self.run_server(payload)
+        self.assertEqual(response["type"], "execution")
+        self.assertTrue(response["data"]["success"])
+        self.assertEqual(response["data"]["data"]["result"], 42)
 
+    def test_invalid_json_returns_error_envelope(self):
+        response = self.run_server("{not json")
+        self.assertEqual(response["type"], "error")
+        self.assertIn("Invalid JSON", response["data"]["message"])
 
-def test_calculator_execution():
-    """Test 3: Calculator Tool Execution."""
-    print("=" * 60)
-    print("TEST 3: CALCULATOR TOOL EXECUTION")
-    print("=" * 60)
-    print("Request: 'Please calculate 25 * 4 + 10'")
-    print("-" * 60)
-
-    request = {
-        "action": "execute",
-        "payload": {
-            "tool": "calculate",
-            "arguments": {
-                "expression": "25 * 4 + 10"
-            }
-        }
-    }
-    response = run_mcp_request(request)
-
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
-
-    return response
+    def test_empty_input_returns_error_envelope(self):
+        response = self.run_server("")
+        self.assertEqual(response["type"], "error")
 
 
-def test_text_processor():
-    """Test 4: Text Processor Tool Execution."""
-    print("=" * 60)
-    print("TEST 4: TEXT PROCESSOR TOOL EXECUTION")
-    print("=" * 60)
-    print("Request: 'Reverse the text Hello World'")
-    print("-" * 60)
+class TestHTTPAPI(unittest.TestCase):
+    """The Flask gateway that fronts the MCP core."""
 
-    request = {
-        "action": "execute",
-        "payload": {
-            "tool": "process_text",
-            "arguments": {
-                "text": "Hello World",
-                "operation": "reverse"
-            }
-        }
-    }
-    response = run_mcp_request(request)
+    def setUp(self):
+        app.config["TESTING"] = True
+        self.client = app.test_client()
 
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
+    def test_index_serves_the_console(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Tool catalogue", body)
+        self.assertIn('name="mcp-api-base" content=""', body)
 
-    return response
+    def test_health_reports_runtime_state(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["status"], "healthy")
+        self.assertEqual(payload["tools_available"], 3)
+        self.assertIn(payload["weather_mode"], ("demo", "live"))
+        self.assertIn("version", payload)
+
+    def test_discover_returns_the_tool_catalogue(self):
+        response = self.client.get("/api/discover")
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        names = {tool["name"] for tool in payload["data"]["tools"]}
+        self.assertEqual(names, {"get_weather", "calculate", "process_text"})
+
+    def test_execute_runs_a_tool(self):
+        response = self.client.post(
+            "/api/execute",
+            json={"tool": "calculate", "arguments": {"expression": "21 * 2"}},
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertTrue(payload["data"]["success"])
+        self.assertEqual(payload["data"]["data"]["result"], 42)
+
+    def test_execute_requires_a_tool_name(self):
+        response = self.client.post("/api/execute", json={})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["error"], "Invalid request")
+
+    def test_execute_requires_json_content_type(self):
+        response = self.client.post("/api/execute", data="tool=calculate", content_type="text/plain")
+        self.assertEqual(response.status_code, 400)
+
+    def test_execute_rejects_non_object_arguments(self):
+        response = self.client.post(
+            "/api/execute", json={"tool": "calculate", "arguments": "not-an-object"}
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_unknown_endpoint_returns_json_404(self):
+        response = self.client.get("/api/does-not-exist")
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("available_endpoints", response.get_json())
+
+    def test_info_and_openapi_are_served(self):
+        self.assertEqual(self.client.get("/api/info").status_code, 200)
+        spec = self.client.get("/api/openapi.json")
+        self.assertEqual(spec.status_code, 200)
+        self.assertIn("/api/execute", spec.get_json()["paths"])
+
+    def test_cors_and_correlation_headers(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
+        self.assertIn("X-Request-Id", response.headers)
+        self.assertIn("X-Response-Time-Ms", response.headers)
 
 
-def test_error_handling():
-    """Test 5: Error Handling - Non-existent tool."""
-    print("=" * 60)
-    print("TEST 5: ERROR HANDLING")
-    print("=" * 60)
-    print("Request: 'Execute non-existent tool get_time'")
-    print("-" * 60)
+class TestRepositoryHygiene(unittest.TestCase):
+    """Guards that keep the published repository clean."""
 
-    request = {
-        "action": "execute",
-        "payload": {
-            "tool": "get_time",
-            "arguments": {}
-        }
-    }
-    response = run_mcp_request(request)
+    def test_no_vendor_strings_in_tracked_files(self):
+        for relative in tracked_files():
+            path = ROOT / relative
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            for pattern in VENDOR_PATTERNS:
+                self.assertNotIn(
+                    pattern.lower(), text.lower(),
+                    f"{relative} contains the prohibited string '{pattern}'"
+                )
 
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
+    def test_no_chinese_characters_in_tracked_files(self):
+        for relative in tracked_files():
+            path = ROOT / relative
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            self.assertIsNone(
+                CJK_PATTERN.search(text), f"{relative} contains Chinese characters"
+            )
 
-    return response
+    def test_no_embedded_personal_access_tokens(self):
+        for relative in tracked_files():
+            path = ROOT / relative
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            self.assertIsNone(
+                TOKEN_PATTERN.search(text), f"{relative} embeds an access token"
+            )
 
+    def test_static_site_matches_the_shared_template(self):
+        target = ROOT / "dist" / "index.html"
+        self.assertTrue(target.exists(), "dist/index.html is missing")
+        self.assertEqual(target.read_text(encoding="utf-8"), render(DEFAULT_API_BASE))
 
-def test_get_tool_info():
-    """Test 6: Get specific tool information."""
-    print("=" * 60)
-    print("TEST 6: GET TOOL INFORMATION")
-    print("=" * 60)
-    print("Request: 'Get details for weather tool'")
-    print("-" * 60)
+    def test_template_has_no_unresolved_placeholder_in_the_static_build(self):
+        built = render(DEFAULT_API_BASE)
+        self.assertNotIn(API_BASE_PLACEHOLDER, built)
+        self.assertIn(DEFAULT_API_BASE, built)
 
-    request = {
-        "action": "get_tool",
-        "payload": {
-            "tool": "get_weather"
-        }
-    }
-    response = run_mcp_request(request)
-
-    print("Response:")
-    print(json.dumps(response, indent=2))
-    print()
-
-    return response
-
-
-def run_all_tests():
-    """Run all MCP server tests."""
-    print()
-    print("*" * 60)
-    print("MCP WEATHER SERVER - TEST SUITE")
-    print("Author: Cavin Otieno")
-    print("*" * 60)
-    print()
-
-    tests = [
-        ("Tool Discovery", test_discovery),
-        ("Weather Execution", test_weather_execution),
-        ("Calculator Execution", test_calculator_execution),
-        ("Text Processor", test_text_processor),
-        ("Error Handling", test_error_handling),
-        ("Get Tool Info", test_get_tool_info)
-    ]
-
-    results = {}
-    for name, test_func in tests:
+    def test_commits_use_conventional_messages_and_the_expected_author(self):
+        if not (ROOT / ".git").exists():
+            self.skipTest("not a git repository")
         try:
-            response = test_func()
-            results[name] = "PASS" if "error" not in response else "FAIL"
-        except Exception as e:
-            results[name] = f"ERROR: {str(e)}"
+            log = git("log", "--format=%s%n%an%n%ae")
+        except RuntimeError as exc:  # pragma: no cover - unusual git state
+            self.skipTest(f"git unavailable: {exc}")
+        lines = [line for line in log.splitlines() if line.strip()]
+        for index in range(0, len(lines), 3):
+            subject, name, email = lines[index], lines[index + 1], lines[index + 2]
+            self.assertRegex(subject, CONVENTIONAL_PATTERN)
+            self.assertEqual(name, "OumaCavin")
+            self.assertEqual(email, "cavin.otieno012@gmail.com")
 
-    # Print summary
-    print("=" * 60)
-    print("TEST SUMMARY")
-    print("=" * 60)
-    for name, result in results.items():
-        status = "✓" if result == "PASS" else "✗"
-        print(f"{status} {name}: {result}")
-    print("=" * 60)
+    def test_python_sources_compile(self):
+        for relative in tracked_files():
+            if not relative.endswith(".py"):
+                continue
+            result = subprocess.run(
+                [sys.executable, "-m", "py_compile", str(ROOT / relative)],
+                capture_output=True, text=True, check=False
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
-    run_all_tests()
+    unittest.main(verbosity=2)
