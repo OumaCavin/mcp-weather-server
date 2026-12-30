@@ -321,10 +321,10 @@ UI_HTML = r"""<!DOCTYPE html>
         <p>Serverless Python function with a live REST API and the full web console.</p>
         <code>mcp-weather-server.vercel.app</code>
       </a>
-      <a class="deploy" href="https://mcp-weather-server.space.mcode.io/" target="_blank" rel="noopener">
+      <a class="deploy" href="https://jmoubsijpq20c.space.mcode.io/" target="_blank" rel="noopener">
         <div class="row"><span class="tag live">Edge</span> Static CDN</div>
         <p>Static build of the same interface, served from a global CDN against the production API.</p>
-        <code>mcp-weather-server.space.mcode.io</code>
+        <code>jmoubsijpq20c.space.mcode.io</code>
       </a>
       <div class="deploy">
         <div class="row"><span class="tag">Local</span> Flask dev server</div>
