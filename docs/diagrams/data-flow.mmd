@@ -1,0 +1,14 @@
+flowchart TB
+    Input["User input<br/>location, expression, text"] --> Normalise["Normalise and strip input"]
+    Normalise --> Schema["Validate against the tool input schema"]
+    Schema -->|"valid"| Handler["Tool handler"]
+    Schema -->|"invalid"| Reject["Rejection with a readable message"]
+    Handler --> Live["Live path<br/>HTTP call with a 15 second timeout"]
+    Handler --> Demo["Demo path<br/>simulated values, mode flag set"]
+    Live --> Normalise2["Extract the fields the UI needs"]
+    Normalise2 --> Payload["Response payload"]
+    Demo --> Payload
+    Payload --> Envelope["MCP envelope<br/>mcpVersion, type, data"]
+    Envelope --> Headers["HTTP headers<br/>X-Request-Id, X-Response-Time-Ms"]
+    Headers --> Render["Browser renders JSON, timing and status"]
+    Reject --> Envelope

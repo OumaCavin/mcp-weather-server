@@ -1,0 +1,17 @@
+flowchart TB
+    Root["mcp-weather-server/"]
+    Root --> Core["mcp_server.py<br/>MCP core, tools, stdio transport"]
+    Root --> Web["web_server.py<br/>Flask gateway and API"]
+    Root --> Ui["ui_template.py<br/>shared browser interface"]
+    Root --> Build["build_site.py<br/>static site generator"]
+    Root --> Tests["test_client.py<br/>unittest suite"]
+    Root --> Dist["dist/index.html<br/>generated static build"]
+    Root --> Config["requirements.txt<br/>vercel.json"]
+    Root --> Docs["docs/<br/>diagrams and screenshots"]
+    Root --> CI[".github/workflows/<br/>ci.yml and deploy.yml"]
+    Ui -->|"rendered by"| Web
+    Ui -->|"rendered by"| Build
+    Build --> Dist
+    Tests -->|"guards"| Core
+    Tests -->|"guards"| Web
+    Tests -->|"guards"| Dist

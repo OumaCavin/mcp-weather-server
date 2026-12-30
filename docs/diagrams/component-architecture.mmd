@@ -1,0 +1,46 @@
+flowchart LR
+    subgraph WebServer["web_server.py - HTTP Gateway"]
+        Before["before_request<br/>request id, timer"]
+        After["after_request<br/>CORS, timing headers"]
+        Routes["Route handlers<br/>index, discover, execute, health, info, openapi"]
+        Errors["Error handlers<br/>404, 405, 500, exception"]
+        Guard["require_server decorator<br/>503 when the core is down"]
+    end
+
+    subgraph MCPServer["mcp_server.py - MCP Core"]
+        Handle["handle_request<br/>action router"]
+        Response["create_response<br/>standard envelope"]
+        Server["MCPServer<br/>dispatch and transactions"]
+        Tools["Tool and ToolResult<br/>dataclasses"]
+        Tx["api_transaction<br/>context manager"]
+        Weather["Weather handler<br/>live and demo modes"]
+        Calc["Calculator handler<br/>allow-listed characters"]
+        Text["Text handler<br/>case, reverse, length"]
+    end
+
+    subgraph Shared["Shared Assets"]
+        Template["ui_template.py<br/>single UI source"]
+        Build["build_site.py<br/>static renderer"]
+        Tests["test_client.py<br/>31 checks"]
+    end
+
+    Before --> Routes
+    Routes --> Guard
+    Guard --> Handle
+    Handle --> Response
+    Handle --> Server
+    Server --> Tools
+    Server --> Tx
+    Tx --> Weather
+    Server --> Calc
+    Server --> Text
+    After --> Errors
+    Template --> Build
+    Template --> Tests
+
+    classDef gw fill:#37e2ff,stroke:#0b1a2b,color:#04121c
+    classDef core fill:#7c5cff,stroke:#1a1330,color:#ffffff
+    classDef shared fill:#fbbf24,stroke:#3a2a05,color:#1a1203
+    class Before,After,Routes,Errors,Guard gw
+    class Handle,Response,Server,Tools,Tx,Weather,Calc,Text core
+    class Template,Build,Tests shared

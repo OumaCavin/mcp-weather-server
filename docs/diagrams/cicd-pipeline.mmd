@@ -1,0 +1,20 @@
+flowchart LR
+    Push(["Push or pull request to main"]) --> Verify["CI - verify job"]
+    Push --> Hygiene["CI - hygiene job"]
+    Verify --> Compile["Byte-compile modules"]
+    Compile --> Sync["Verify dist matches the shared template"]
+    Sync --> Tests["Run the 31 test suite checks"]
+    Hygiene --> Lang["Reject non English content"]
+    Lang --> Secret["Reject embedded access tokens"]
+    Secret --> Conv["Enforce conventional commit messages"]
+    Conv --> Ident["Enforce the OumaCavin commit identity"]
+    Tests --> Gate{"All checks green"}
+    Ident --> Gate
+    Gate -->|"no"| Block(["Pull request cannot merge"])
+    Gate -->|"yes"| Deploy{"Vercel credentials present"}
+    Deploy -->|"yes"| Pull["vercel pull project settings"]
+    Pull --> Build["vercel build"]
+    Build --> Ship["vercel deploy --prebuilt"]
+    Ship --> Check["Poll the deployed health endpoint"]
+    Check -->|"healthy"| Done(["Deployment published"])
+    Deploy -->|"no"| Skip(["Deployment step skipped with a summary note"])

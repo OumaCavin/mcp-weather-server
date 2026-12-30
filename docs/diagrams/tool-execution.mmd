@@ -1,0 +1,23 @@
+flowchart TD
+    Start(["Tool request arrives"]) --> Validate["Validate request body and arguments"]
+    Validate -->|"invalid"| BadRequest["400 Invalid request<br/>JSON envelope with message"]
+    Validate -->|"valid"| Lookup["Look up tool in the registry"]
+    Lookup -->|"unknown tool"| NotFound["Error envelope<br/>available tools listed"]
+    Lookup -->|"found"| Handler["Run the tool handler inside a transaction"]
+    Handler --> CalcCheck{"Tool type"}
+    CalcCheck -->|"calculator"| Allow["Allow-list digits and operators"]
+    Allow -->|"rejected characters"| ToolError["ValueError<br/>surfaced as a tool error"]
+    Allow -->|"accepted"| Eval["Evaluate expression"]
+    Eval -->|"division by zero"| ToolError
+    Eval -->|"valid"| Result["ToolResult success"]
+    CalcCheck -->|"weather"| Fetch["Call OpenWeatherMap or build demo data"]
+    Fetch -->|"HTTP 401, 404, 429, 500, 503"| ApiError["Map status code to a readable message"]
+    ApiError --> ToolError
+    Fetch -->|"success"| Result
+    CalcCheck -->|"text processor"| Transform["Apply the requested transformation"]
+    Transform --> Result
+    Result --> Envelope["Wrap in the standard response envelope"]
+    ToolError --> Envelope
+    NotFound --> Envelope
+    BadRequest --> Envelope
+    Envelope --> End(["Return JSON to the caller"])

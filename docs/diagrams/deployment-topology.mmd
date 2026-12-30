@@ -1,0 +1,39 @@
+flowchart TB
+    Dev["Developer workstation<br/>python web_server.py"]
+    GitHub["GitHub<br/>OumaCavin/mcp-weather-server<br/>branch main"]
+
+    subgraph Actions["GitHub Actions"]
+        CI["CI workflow<br/>tests on Python 3.9, 3.11, 3.12<br/>hygiene gates"]
+        CD["Deploy workflow<br/>Vercel CLI build and deploy"]
+    end
+
+    subgraph Vercel["Vercel Platform"]
+        Func["Python Function<br/>web_server.py as WSGI app"]
+        Edge1["Edge network<br/>TLS, compression, caching"]
+    end
+
+    subgraph CDN["Edge CDN"]
+        Static["Static site<br/>dist/index.html"]
+    end
+
+    OWM["OpenWeatherMap"]
+    User["End user"]
+
+    Dev -->|"git push"| GitHub
+    GitHub --> CI
+    GitHub --> CD
+    CD -->|"vercel deploy --prebuilt"| Func
+    Func --> Edge1
+    Edge1 -->|"REST API and console"| User
+    GitHub -->|"static build"| Static
+    Static -->|"CORS calls to the production API"| Edge1
+    Func -->|"live mode only"| OWM
+
+    classDef gh fill:#37e2ff,stroke:#0b1a2b,color:#04121c
+    classDef act fill:#7c5cff,stroke:#1a1330,color:#ffffff
+    classDef plat fill:#34d399,stroke:#06281d,color:#04121c
+    classDef ext fill:#fbbf24,stroke:#3a2a05,color:#1a1203
+    class GitHub,Dev,User gh
+    class CI,CD act
+    class Func,Edge1,Static plat
+    class OWM ext

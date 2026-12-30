@@ -1,0 +1,16 @@
+flowchart TD
+    Err(["Something failed"]) --> Kind{"Where did it fail"}
+    Kind -->|"client input"| Client["400 Invalid request"]
+    Kind -->|"unknown endpoint"| NotFound["404 with the list of endpoints"]
+    Kind -->|"wrong method"| Method["405 Method not allowed"]
+    Kind -->|"MCP core unavailable"| Down["503 Server initialization failed"]
+    Kind -->|"tool failure"| Tool["200 envelope with success false"]
+    Kind -->|"unexpected"| Fatal["500 Internal server error"]
+    Client --> Shape["Uniform JSON shape<br/>error, message, request id"]
+    NotFound --> Shape
+    Method --> Shape
+    Down --> Shape
+    Tool --> Shape
+    Fatal --> Shape
+    Shape --> Log["Structured log with the correlation id"]
+    Log --> Client2(["Caller sees a predictable contract"])

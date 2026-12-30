@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph Public["Public Internet - untrusted"]
+        User["Browser user"]
+        Agent["MCP client agent"]
+    end
+
+    subgraph Edge["Edge controls"]
+        TLS["TLS termination"]
+        Hdr["Security headers<br/>nosniff, DENY frame, referrer policy"]
+        CORS["CORS policy<br/>allowed origins and methods"]
+    end
+
+    subgraph App["Application boundary"]
+        Gateway["HTTP gateway<br/>validates every payload"]
+        Core["MCP core<br/>executes only registered tools"]
+    end
+
+    subgraph Secrets["Secret boundary"]
+        Key["WEATHER_API_KEY<br/>environment variable only"]
+        Token["Vercel tokens<br/>GitHub Actions secrets only"]
+    end
+
+    External["OpenWeatherMap"]
+
+    User --> TLS --> Hdr --> CORS --> Gateway
+    Agent -->|"JSON-RPC over stdio"| Core
+    Gateway --> Core
+    Core --> Key
+    Core --> External
+    Gateway --> Token
+    Calc["Calculator allow-list<br/>digits and operators only"]
+    Core --> Calc
+
+    classDef untrusted fill:#fb7185,stroke:#3a0b17,color:#ffffff
+    classDef edge fill:#fbbf24,stroke:#3a2a05,color:#1a1203
+    classDef app fill:#37e2ff,stroke:#0b1a2b,color:#04121c
+    classDef secret fill:#7c5cff,stroke:#1a1330,color:#ffffff
+    class User,Agent untrusted
+    class TLS,Hdr,CORS edge
+    class Gateway,Core,Calc app
+    class Key,Token secret

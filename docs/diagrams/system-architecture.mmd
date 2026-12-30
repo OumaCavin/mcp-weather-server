@@ -1,0 +1,37 @@
+flowchart TB
+    Client["MCP Client<br/>Claude Desktop, IDE agents, custom hosts"]
+    Browser["Browser<br/>Human operator"]
+
+    subgraph Edge["Edge Layer"]
+        Console["Web Console<br/>ui_template.py<br/>served by Flask"]
+        Static["Static Build<br/>dist/index.html<br/>edge CDN"]
+    end
+
+    subgraph Runtime["Serverless Runtime - Vercel Functions"]
+        Gateway["HTTP Gateway<br/>web_server.py<br/>validation, CORS, request ids"]
+        Core["MCP Core<br/>mcp_server.py<br/>discovery and execution"]
+        Registry["Tool Registry<br/>get_weather, calculate, process_text"]
+        Transport["Stdio Transport<br/>JSON-RPC 2.0 over stdin and stdout"]
+    end
+
+    subgraph External["External Services"]
+        OWM["OpenWeatherMap<br/>Current Weather API"]
+    end
+
+    Client -->|"JSON-RPC 2.0 over stdio"| Transport
+    Transport --> Core
+    Browser --> Console
+    Browser --> Static
+    Console -->|"GET /api/discover<br/>POST /api/execute"| Gateway
+    Static -->|"REST over CORS"| Gateway
+    Gateway --> Core
+    Core --> Registry
+    Registry -->|"live mode only"| OWM
+    OWM -->|"conditions or error status"| Registry
+
+    classDef core fill:#37e2ff,stroke:#0b1a2b,color:#04121c,stroke-width:2px
+    classDef svc fill:#7c5cff,stroke:#1a1330,color:#ffffff,stroke-width:2px
+    classDef ext fill:#34d399,stroke:#06281d,color:#04121c,stroke-width:2px
+    class Core,Registry,Transport core
+    class Gateway,Console,Static svc
+    class OWM ext

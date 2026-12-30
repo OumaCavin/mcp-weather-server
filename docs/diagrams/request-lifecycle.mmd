@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as Web Console
+    participant GW as HTTP Gateway
+    participant MCP as MCP Core
+    participant API as OpenWeatherMap
+
+    User->>UI: Choose a location and run get_weather
+    UI->>GW: POST /api/execute with tool and arguments
+    GW->>GW: Validate JSON body, tool name, argument types
+    GW->>MCP: execute_tool(get_weather, arguments)
+    MCP->>MCP: Open transaction context and dispatch to handler
+    alt WEATHER_API_KEY is configured
+        MCP->>API: GET /data/2.5/weather with q and units
+        API-->>MCP: 200 current conditions
+    else No API key is configured
+        MCP-->>MCP: Build demo payload with mode=demo
+    end
+    MCP-->>GW: ToolResult with success flag
+    GW-->>UI: 200 JSON envelope with X-Request-Id and timing
+    UI-->>User: Render result, highlight JSON, show latency
