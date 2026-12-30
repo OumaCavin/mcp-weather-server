@@ -27,7 +27,7 @@ from functools import wraps
 
 from flask import Flask, Response, jsonify, request
 
-from mcp_server import MCPServer, create_response, handle_request
+from mcp_server import MCPServer, create_response, handle_mcp_request, handle_request
 from ui_template import API_BASE_PLACEHOLDER, UI_HTML
 
 APP_VERSION = "2.0.0"
@@ -141,6 +141,13 @@ def execute():
             "error": "Invalid request",
             "message": "A JSON object body is required"
         }), 400
+
+    # A standard Model Context Protocol request can be posted here as well.
+    if payload.get("method"):
+        response = handle_mcp_request(payload, server)
+        if response is None:
+            return jsonify({"status": "notification received"}), 202
+        return jsonify(response)
 
     tool_name = payload.get("tool")
     if not tool_name or not isinstance(tool_name, str):
