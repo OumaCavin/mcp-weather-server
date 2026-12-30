@@ -30,6 +30,13 @@ logger = logging.getLogger('MCPWeatherServer')
 # OpenWeatherMap API Key - Get your free key at https://openweathermap.org/api
 OPENWEATHERMAP_API_KEY = os.environ.get('WEATHER_API_KEY', 'YOUR_API_KEY_HERE')
 
+# Model Context Protocol wire settings.
+# See https://modelcontextprotocol.io/specification for the specification.
+MCP_PROTOCOL_VERSION = "2025-11-25"
+SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-11-25")
+SERVER_NAME = "mcp-weather-server"
+SERVER_VERSION = "2.0.0"
+
 # Comprehensive list of valid cities for quick demo fallback
 VALID_CITIES = {
     # Africa - Extended coverage
@@ -536,13 +543,122 @@ def create_response(request_type: str, data: Any) -> Dict[str, Any]:
     }
 
 
+def mcp_tool_definition(tool: Tool) -> Dict[str, Any]:
+    """
+    Render a tool in the shape the MCP specification expects.
+
+    Args:
+        tool: Registered tool
+
+    Returns:
+        Dictionary with name, description and inputSchema
+    """
+    return {
+        "name": tool.name,
+        "description": tool.description,
+        "inputSchema": tool.input_schema
+    }
+
+
+def _jsonrpc_result(request_id: Any, result: Any) -> Dict[str, Any]:
+    """Build a JSON-RPC 2.0 success envelope."""
+    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
+def _jsonrpc_error(request_id: Any, code: int, message: str) -> Dict[str, Any]:
+    """Build a JSON-RPC 2.0 error envelope."""
+    return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
+
+
+def handle_mcp_request(request: Dict[str, Any], server: MCPServer) -> Optional[Dict[str, Any]]:
+    """
+    Handle a standard Model Context Protocol JSON-RPC request.
+
+    Supports initialize, ping, tools/list, tools/call, resources/list and
+    prompts/list. Notifications are answered with None because a JSON-RPC
+    notification never carries a response.
+
+    Args:
+        request: Parsed JSON-RPC request
+        server: MCP server instance
+
+    Returns:
+        Response dictionary, or None for a notification
+    """
+    method = request.get("method")
+    request_id = request.get("id")
+    params = request.get("params")
+    if not isinstance(params, dict):
+        params = {}
+
+    if method == "initialize":
+        requested = params.get("protocolVersion")
+        negotiated = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else MCP_PROTOCOL_VERSION
+        logger.info("MCP initialize request, protocol %s", requested)
+        return _jsonrpc_result(request_id, {
+            "protocolVersion": negotiated,
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION}
+        })
+
+    if method in ("notifications/initialized", "initialized"):
+        logger.info("MCP initialized notification received")
+        return None
+
+    if method == "ping":
+        return _jsonrpc_result(request_id, {})
+
+    if method == "tools/list":
+        logger.info("MCP tools/list request")
+        return _jsonrpc_result(request_id, {
+            "tools": [mcp_tool_definition(tool) for tool in server.tools.values()]
+        })
+
+    if method == "tools/call":
+        name = params.get("name")
+        arguments = params.get("arguments")
+        if not name or not isinstance(name, str):
+            return _jsonrpc_error(request_id, -32602, "Invalid params: 'name' is required")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            return _jsonrpc_error(request_id, -32602, "Invalid params: 'arguments' must be an object")
+        logger.info("MCP tools/call request for %s", name)
+        result = server.execute_tool(name, arguments)
+        payload = result.data if result.success else {"error": result.error}
+        text = payload if isinstance(payload, str) else json.dumps(payload, indent=2)
+        return _jsonrpc_result(request_id, {
+            "content": [{"type": "text", "text": text}],
+            "isError": not result.success,
+            "structuredContent": payload if isinstance(payload, dict) else {"result": payload}
+        })
+
+    if method == "resources/list":
+        return _jsonrpc_result(request_id, {"resources": []})
+
+    if method == "prompts/list":
+        return _jsonrpc_result(request_id, {"prompts": []})
+
+    logger.warning("Unsupported MCP method: %s", method)
+    return _jsonrpc_error(request_id, -32601, f"Method not found: {method}")
+
+
 def handle_request(request: Dict[str, Any], server: MCPServer) -> Dict[str, Any]:
     """
     Handle an incoming MCP request with error handling.
 
+    Standard JSON-RPC requests are routed to handle_mcp_request, while the
+    original action based envelope stays supported for backwards compatibility.
+
     Returns:
         Response dictionary
     """
+    if isinstance(request, dict) and "method" in request:
+        response = handle_mcp_request(request, server)
+        if response is None:
+            return create_response("info", {"message": "Notification received"})
+        return response
+
     action = request.get("action")
     payload = request.get("payload", {})
     logger.info(f"Handling MCP request: action={action}")
@@ -582,29 +698,83 @@ def handle_request(request: Dict[str, Any], server: MCPServer) -> Dict[str, Any]
         return create_response("error", {"message": f"Request handling failed: {str(e)}"})
 
 
+def _emit(response: Optional[Dict[str, Any]]) -> None:
+    """Write one JSON response to stdout."""
+    if response is None:
+        return
+    print(json.dumps(response, indent=2), flush=True)
+
+
+def _serve_stream(server: MCPServer, first_request: Dict[str, Any]) -> None:
+    """
+    Serve newline delimited requests.
+
+    This is the transport MCP clients use over stdio: one JSON-RPC message per
+    line, one response per request, and no response at all for notifications.
+    """
+    request = first_request
+    while True:
+        if isinstance(request, dict) and "method" in request:
+            response = handle_mcp_request(request, server)
+            if response is not None:
+                _emit(response)
+        else:
+            _emit(handle_request(request, server))
+
+        line = sys.stdin.readline()
+        if not line:
+            break
+        if not line.strip():
+            continue
+        try:
+            request = json.loads(line)
+        except json.JSONDecodeError as exc:
+            logger.error("Invalid JSON received: %s", exc)
+            _emit(create_response("error", {"message": f"Invalid JSON: {str(exc)}"}))
+            return
+
+
 def main():
     """Main entry point for the MCP server."""
     logger.info("Starting MCP Weather Server")
     server = MCPServer()
 
     try:
-        # Read requests from stdin
-        request_json = sys.stdin.read()
+        first_line = sys.stdin.readline()
 
-        if not request_json or not request_json.strip():
-            logger.warning("Empty request received")
-            print(json.dumps(create_response("error", {"message": "Empty request"}), indent=2))
+        if not first_line.strip():
+            # Either an empty request or a pretty printed JSON document.
+            raw = (first_line + sys.stdin.read()).strip()
+            if not raw:
+                logger.warning("Empty request received")
+                print(json.dumps(create_response("error", {"message": "Empty request"}), indent=2))
+                return
+            try:
+                request = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                logger.error(f"Invalid JSON received: {str(exc)}")
+                error_response = create_response("error", {"message": f"Invalid JSON: {str(exc)}"})
+                print(json.dumps(error_response, indent=2))
+                return
+            _emit(handle_request(request, server))
             return
 
         try:
-            request = json.loads(request_json)
-            response = handle_request(request, server)
-            print(json.dumps(response, indent=2))
+            request = json.loads(first_line)
+        except json.JSONDecodeError:
+            # A single JSON document spread over several lines.
+            raw = first_line + sys.stdin.read()
+            try:
+                request = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                logger.error(f"Invalid JSON received: {str(exc)}")
+                error_response = create_response("error", {"message": f"Invalid JSON: {str(exc)}"})
+                print(json.dumps(error_response, indent=2))
+                return
+            _emit(handle_request(request, server))
+            return
 
-        except json.JSONDecodeError as e:
-            logger.error(f"Invalid JSON received: {str(e)}")
-            error_response = create_response("error", {"message": f"Invalid JSON: {str(e)}"})
-            print(json.dumps(error_response, indent=2))
+        _serve_stream(server, request)
 
     except KeyboardInterrupt:
         logger.info("Server interrupted by user")
