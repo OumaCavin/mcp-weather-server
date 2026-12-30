@@ -92,6 +92,7 @@ def finish_request(response: Response) -> Response:
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Accept, X-Request-Id"
     response.headers["Access-Control-Max-Age"] = "600"
+    response.headers["Access-Control-Expose-Headers"] = "X-Request-Id, X-Response-Time-Ms, X-Server-Version"
     response.headers["X-Request-Id"] = request_id
     response.headers["X-Response-Time-Ms"] = f"{elapsed:.1f}"
     response.headers["X-Server-Version"] = APP_VERSION
