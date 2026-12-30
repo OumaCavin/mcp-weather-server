@@ -105,3 +105,7 @@ venv.bak/
 # OS
 .DS_Store
 Thumbs.db
+# Local backup artifacts
+*.bak
+*.orig
+*.rej
